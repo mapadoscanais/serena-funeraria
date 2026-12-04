@@ -130,7 +130,7 @@ export function renderUrgent({ site }) {
             method: 'POST',
             body: {
               type: 'urgent', name: name.value, phone: phone.value, city: city.value, deceasedName: deceasedName.value,
-              place: state.place, hasPlan: state.hasPlan === 'yes',
+              place: state.place, hasPlan: state.hasPlan,
             },
           });
           form.replaceChildren(

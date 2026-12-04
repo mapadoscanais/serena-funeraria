@@ -8,6 +8,8 @@ import { renderObituaries } from './views/obituaries.js';
 import { renderTribute } from './views/tribute.js';
 import { renderGrave } from './views/grave.js';
 import { renderSupport } from './views/support.js';
+import { renderCemetery } from './views/cemetery.js';
+import { renderStreaming } from './views/streaming.js';
 
 const ROUTES = [
   [/^\/$/, renderHome, null],
@@ -19,6 +21,8 @@ const ROUTES = [
   [/^\/apoio$/, renderSupport, 'Depois da despedida'],
   [/^\/homenagem\/([a-z0-9]+)$/, renderTribute, null],
   [/^\/jazigo\/([a-z0-9]+)$/, renderGrave, null],
+  [/^\/cemiterio\/([a-z0-9]+)$/, renderCemetery, null],
+  [/^\/transmissao$/, renderStreaming, 'Transmissão ao vivo'],
 ];
 
 const main = document.getElementById('app');

@@ -44,10 +44,11 @@ export function renderSupport({ site }) {
       h('div', { class: 'container split' },
         h('div', { class: 'stack' },
           h('h2', null, 'Prefere que a gente cuide disso?'),
-          h('p', { class: 'muted' }, 'Nossa equipe separa os documentos e acompanha cada pedido até o fim.')),
+          h('p', { class: 'muted' }, 'Nossa equipe separa os documentos e acompanha os pedidos com a família. E, se o luto pesar, indicamos quem ajude.')),
         h('div', { class: 'stack-lg' }, services.map((service) => h('div', { class: 'stack' },
           h('h3', null, service.name),
           h('p', { class: 'muted' }, `${service.summary} ${formatMoney(service.priceCents)}${service.unit === 'once' ? '' : ` ${PRICE_UNITS[service.unit]}`}`),
+          service.includes ? h('ul', { class: 'small' }, service.includes.split('\n').filter(Boolean).map((line) => h('li', null, line))) : null,
           h('details', null,
             h('summary', { class: 'link-action' }, 'Quero ajuda'),
             leadForm(() => ({ type: 'order', catalogVersion: site.catalogVersion, itemId: service.id, qty: 1 }), 'Pedir contato'))))))) : null);

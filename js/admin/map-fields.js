@@ -5,6 +5,7 @@ const GPS_SAMPLE_MS = 15000;
 const FALLBACK_CENTER = [-15.79, -47.88];
 
 function defaultCenter(values, ctx) {
+  if (!values.cemeteryId && Number.isFinite(Number(values.lat)) && values.lat !== null && values.lat !== '') return [Number(values.lat), Number(values.lng)];
   const cemetery = ctx.find('cemeteries', values.cemeteryId) ?? ctx.data.cemeteries[0];
   return cemetery ? [cemetery.lat, cemetery.lng] : FALLBACK_CENTER;
 }

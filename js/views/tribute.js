@@ -49,7 +49,7 @@ function ceremonies(data) {
         h('div', { class: 'actions' },
           c.lat != null ? h('a', { class: 'link-action', href: googleMapsUrl(c.lat, c.lng, 'driving'), target: '_blank', rel: 'noopener' }, 'Como chegar') : null,
           h('a', { class: 'link-action', href: `/api/ceremonies/${c.id}.ics`, onclick: IS_DEMO ? (e) => saveIcs(e, c.id) : null }, 'Salvar na agenda')),
-        c.streamUrl ? stream(c.streamUrl) : null)))),
+        c.stream ? streamBlock(c) : null)))),
     h('a', { class: 'btn', href: whatsappUrl(shareText), target: '_blank', rel: 'noopener' }, 'Avisar a família pelo WhatsApp'));
 }
 
@@ -61,11 +61,67 @@ async function saveIcs(event, ceremonyId) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function stream(url) {
-  const youtube = /(?:youtube\.com\/(?:watch\?v=|live\/)|youtu\.be\/)([\w-]{11})/.exec(url);
-  return youtube
-    ? h('iframe', { class: 'stream', src: `https://www.youtube-nocookie.com/embed/${youtube[1]}`, title: 'Transmissão ao vivo', allow: 'encrypted-media', allowfullscreen: true })
-    : h('a', { class: 'link-action', href: url, target: '_blank', rel: 'noopener' }, 'Assistir à transmissão');
+function streamBlock(c) {
+  const box = h('div', { class: 'stream-box stack' });
+  const s = c.stream;
+  const player = (embed) => (embed.kind === 'poster'
+    ? h('figure', { class: 'stream stream--sample' }, h('img', { src: embed.src, alt: '' }), h('figcaption', null, 'Exemplo: no site real, o vídeo da cerimônia aparece aqui, em tela cheia no celular ou na TV.'))
+    : embed.kind === 'link'
+    ? h('a', { class: 'btn', href: embed.src, target: '_blank', rel: 'noopener' }, 'Assistir à transmissão')
+    : h('iframe', { class: 'stream', src: embed.src, title: `Transmissão: ${CEREMONY_LABELS[c.kind]}`, allow: 'autoplay; encrypted-media; fullscreen', allowfullscreen: true }));
+  const replayNote = s.replayDays ? `A gravação fica disponível por ${s.replayDays} dias depois da cerimônia.` : 'Esta cerimônia não fica gravada.';
+
+  if (s.state === 'scheduled') {
+    const countdown = h('strong', { class: 'countdown' });
+    const tick = () => {
+      const ms = Date.parse(s.opensAt) - Date.now();
+      const hours = Math.floor(ms / 3600e3);
+      const minutes = Math.ceil((ms % 3600e3) / 60000);
+      countdown.textContent = ms <= 0 ? 'A transmissão já abriu. Recarregue a página.'
+        : hours >= 24 ? `Começa ${formatDateTime(c.startsAt)}`
+        : hours ? `Abre em ${hours} h ${minutes} min` : `Abre em ${minutes} min`;
+    };
+    tick();
+    // By the first interval the box is on the page; once the visitor navigates away it is not.
+    const timer = setInterval(() => (box.isConnected ? tick() : clearInterval(timer)), 30000);
+    box.append(
+      h('p', { class: 'stream-tag' }, 'Transmissão ao vivo'),
+      countdown,
+      h('p', { class: 'small' }, `Horário de Brasília. O vídeo aparece aqui 15 minutos antes do início. ${s.locked ? 'É preciso a senha que a família vai passar. ' : ''}${replayNote}`),
+      h('p', { class: 'small' }, 'Dica: use o Wi-Fi e abra esta página pelo celular ou pela TV um pouco antes.'));
+    return box;
+  }
+
+  if (s.state === 'ended') {
+    box.append(h('p', { class: 'stream-tag' }, 'Transmissão encerrada'), h('p', { class: 'small' }, 'A transmissão terminou e a gravação não está mais disponível.'));
+    return box;
+  }
+
+  const label = s.state === 'live' ? 'Ao vivo agora' : `Gravação disponível até ${formatDateTime(s.replayUntil)}`;
+  box.append(h('p', { class: `stream-tag${s.state === 'live' ? ' stream-tag--live' : ''}` }, label));
+  if (s.paused) {
+    box.append(h('p', null, 'Transmissão pausada a pedido da família. O vídeo volta em instantes; recarregue a página.'));
+  } else if (s.embed) {
+    box.append(player(s.embed));
+  } else if (s.locked) {
+    const password = input({ type: 'password', autocomplete: 'off', maxlength: 40 });
+    const status = notice();
+    const submit = h('button', { class: 'btn', type: 'submit' }, 'Assistir');
+    const form = h('form', { class: 'stack', onsubmit: async (event) => {
+      event.preventDefault();
+      await busy(submit, async () => {
+        try {
+          const { embed } = await api(`/api/streams/${c.id}`, { method: 'POST', body: { password: password.value } });
+          form.replaceWith(player(embed));
+        } catch (err) {
+          status.show(err.message, true);
+        }
+      });
+    } }, field('Senha da transmissão', password), h('p', { class: 'small' }, 'A família passou a senha junto com o aviso do velório.'), submit, status);
+    box.append(form);
+  }
+  if (s.liveWall) box.append(h('a', { class: 'link-action', href: '#mensagens' }, 'Deixar uma mensagem para a família durante a transmissão'));
+  return box;
 }
 
 function restingPlace({ grave, section, cemetery }) {
@@ -108,7 +164,7 @@ function messages(data) {
   const text = input({ rows: 4, maxlength: 1000 });
   const status = notice();
   const button = h('button', { class: 'btn', type: 'submit' }, 'Enviar mensagem');
-  return h('div', { class: 'stack' },
+  return h('div', { class: 'stack', id: 'mensagens' },
     h('h2', null, 'Mensagens'),
     data.messages.length
       ? h('ul', { class: 'message-list' }, data.messages.map((m) => h('li', null, h('p', null, m.text), h('p', { class: 'small' }, m.author))))
@@ -179,6 +235,8 @@ function offerRow(offer, deceasedId, catalogVersion) {
   return h('li', null, h('div', { class: 'stack' },
     h('h3', null, offer.name),
     h('p', { class: 'small' }, `${offer.summary} ${offerPrice(offer)}`),
+    offer.includes ? h('details', null, h('summary', { class: 'link-action' }, 'O que inclui'),
+      h('ul', { class: 'small' }, offer.includes.split('\n').filter(Boolean).map((line) => h('li', null, line)))) : null,
     offerAction(offer, deceasedId, catalogVersion)));
 }
 

@@ -3,6 +3,7 @@ import { buildQuote, simulatePlan, orderTotal } from './pricing.js';
 import { publicMessages, candleCount, ceremonyIcs } from './tribute.js';
 import { brasiliaToIso, cleanText, shortId } from './format.js';
 import { URGENT_PLACES, phoneE164 } from './labels.js';
+import { embedFor, publicCeremony, streamState } from './stream.js';
 
 export class ServiceError extends Error {
   constructor(status, message) {
@@ -24,6 +25,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
 
   const ceremoniesOf = (deceasedId) => data.ceremonies
     .filter((c) => c.deceasedId === deceasedId)
+    .map((c) => publicCeremony(c, clock()))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
   function publishedDeceased(id) {
@@ -38,7 +40,11 @@ export function createService({ data, save, site, allowDataImages = false, clock
       .filter((c) => Date.parse(c.startsAt) > from && Date.parse(c.startsAt) < until)
       .map((c) => ({ ceremony: c, person: publishedDeceased(c.deceasedId) }))
       .filter(({ person }) => person)
-      .map(({ ceremony, person }) => ({ ...ceremony, deceased: { id: person.id, name: person.name } }))
+      .map(({ ceremony, person }) => {
+        const pub = publicCeremony(ceremony, clock());
+        // Only open streams are advertised on the home page.
+        return { ...pub, stream: pub.stream?.access === 'public' ? pub.stream : null, deceased: { id: person.id, name: person.name } };
+      })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     return { ...site, catalogVersion: data.meta.catalogVersion, catalog: data.catalog.filter((i) => i.active), upcoming };
   }
@@ -50,7 +56,11 @@ export function createService({ data, save, site, allowDataImages = false, clock
       .filter((p) => p.published && (!q || normalize(p.name).includes(q)))
       .sort((a, b) => (b.deathDate ?? '').localeCompare(a.deathDate ?? ''))
       .slice(0, 30)
-      .map(({ id, name, birthDate, deathDate, photo, epitaph }) => ({ id, name, birthDate, deathDate, photo, epitaph, ceremonies: ceremoniesOf(id) }));
+      .map(({ id, name, birthDate, deathDate, photo, epitaph }) => ({
+        id, name, birthDate, deathDate, photo, epitaph,
+        // Lists only advertise open streams; link-only ones stay on the tribute page.
+        ceremonies: ceremoniesOf(id).map((c) => ({ ...c, stream: c.stream?.access === 'public' ? c.stream : null })),
+      }));
   }
 
   function tribute(id) {
@@ -79,6 +89,37 @@ export function createService({ data, save, site, allowDataImages = false, clock
       sections: data.sections.filter((s) => s.cemeteryId === grave.cemeteryId),
       deceased: data.deceased.filter((p) => p.published && p.graveId === id).map((p) => ({ id: p.id, name: p.name })),
     };
+  }
+
+  function cemeteryDetails(id) {
+    const cemetery = find('cemeteries', id);
+    if (!cemetery) throw new ServiceError(404, 'Cemitério não encontrado');
+    const sections = data.sections.filter((s) => s.cemeteryId === id);
+    const graves = new Map(data.graves.filter((g) => g.cemeteryId === id).map((g) => [g.id, g]));
+    const buried = data.deceased
+      .filter((p) => p.published && graves.has(p.graveId))
+      .map((p) => {
+        const grave = graves.get(p.graveId);
+        return {
+          id: p.id, name: p.name, birthDate: p.birthDate, deathDate: p.deathDate, graveId: grave.id, lat: grave.lat, lng: grave.lng,
+          place: [sections.find((s) => s.id === grave.sectionId)?.name, grave.street, `número ${grave.number}`].filter(Boolean).join(', '),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    return { cemetery, sections, buried };
+  }
+
+  // Callers must rate-limit: this is the only check between a guess and the stream.
+  function unlockStream(ceremonyId, password) {
+    const ceremony = find('ceremonies', ceremonyId);
+    if (!ceremony?.streamUrl || !publishedDeceased(ceremony.deceasedId)) throw new ServiceError(404, 'Transmissão não encontrada');
+    if (ceremony.streamAccess === 'password' && String(password ?? '').trim() !== String(ceremony.streamPassword ?? '')) {
+      throw new ServiceError(403, 'Senha incorreta. Confira com a família.');
+    }
+    const { state } = streamState(ceremony, clock());
+    if (state !== 'live' && state !== 'replay') throw new ServiceError(409, 'A transmissão não está no ar agora.');
+    if (state === 'live' && ceremony.streamPaused) throw new ServiceError(409, 'A transmissão está pausada a pedido da família. Tente de novo em instantes.');
+    return { embed: embedFor(ceremony.streamUrl) };
   }
 
   function ceremonyFile(id) {
@@ -136,7 +177,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
       case 'urgent':
         return {
           place: Object.hasOwn(URGENT_PLACES, body.place) ? body.place : 'other',
-          hasPlan: body.hasPlan === true,
+          hasPlan: ['yes', 'no', 'unknown'].includes(body.hasPlan) ? body.hasPlan : body.hasPlan === true ? 'yes' : 'unknown',
           deceasedName: cleanText(body.deceasedName, 120),
           notes: cleanText(body.notes, 500),
         };
@@ -239,6 +280,8 @@ export function createService({ data, save, site, allowDataImages = false, clock
     searchObituaries,
     tribute,
     graveDetails,
+    cemeteryDetails,
+    unlockStream,
     ceremonyFile,
     createMessage,
     createRequest,

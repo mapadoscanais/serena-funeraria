@@ -21,9 +21,13 @@ export function renderPlans({ site, query }) {
     try {
       const result = simulatePlan(state.plan, state);
       priceFigure.textContent = result.byPhone ? 'Sob consulta' : formatMoney(result.monthlyCents);
+      const base = result.byPhone ? 0 : result.monthlyCents - state.dependents * (state.plan.dependentCents ?? 0);
+      const breakdown = state.dependents && state.plan.dependentCents
+        ? ` Titular ${formatMoney(base)} + ${state.dependents} × ${formatMoney(state.plan.dependentCents)} por dependente.`
+        : '';
       priceNote.textContent = result.byPhone
         ? 'Para titulares acima de 80 anos, a proposta é feita por telefone.'
-        : `por mês. Carência de ${result.waitingDays} dias para uso do plano.`;
+        : `por mês.${breakdown} Cada pessoa passa a ter cobertura ${result.waitingDays} dias depois da entrada dela no plano.`;
       ageInput.removeAttribute('aria-invalid');
     } catch (err) {
       priceFigure.textContent = '—';

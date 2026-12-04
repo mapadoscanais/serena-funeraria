@@ -1,6 +1,7 @@
 import { CEREMONY_LABELS } from './tribute.js';
 import { brasiliaToIso, cleanText } from './format.js';
 import { isValidLatLng } from './geo.js';
+import { STREAM_ACCESS, REPLAY_DAYS } from './stream.js';
 
 export const CATALOG_KINDS = {
   plan: 'Plano funerário',
@@ -40,7 +41,12 @@ export const SCHEMAS = {
       place: { label: 'Local', type: 'text', max: 200, required: true },
       lat: { label: 'Latitude do local', type: 'lat' },
       lng: { label: 'Longitude do local', type: 'lng' },
-      streamUrl: { label: 'Link da transmissão ao vivo', type: 'url' },
+      streamUrl: { label: 'Link da transmissão ao vivo (YouTube, Vimeo ou outro)', type: 'url' },
+      streamAccess: { label: 'Quem pode assistir', type: 'choice', options: STREAM_ACCESS },
+      streamPassword: { label: 'Senha da transmissão (se for com senha)', type: 'text', max: 40 },
+      replayDays: { label: 'Gravação depois da cerimônia', type: 'choice', options: REPLAY_DAYS },
+      liveWall: { label: 'Mostrar o mural de mensagens junto da transmissão', type: 'bool' },
+      streamPaused: { label: 'Transmissão pausada a pedido da família (marque e salve para tirar o vídeo da tela na hora)', type: 'bool' },
     },
   },
   graves: {
@@ -69,8 +75,13 @@ export const SCHEMAS = {
     fields: {
       name: { label: 'Nome', type: 'text', max: 120, required: true },
       address: { label: 'Endereço', type: 'text', max: 200 },
-      lat: { label: 'Latitude da entrada', type: 'lat', required: true },
-      lng: { label: 'Longitude da entrada', type: 'lng', required: true },
+      lat: { label: 'Latitude do portão principal', type: 'lat', required: true },
+      lng: { label: 'Longitude do portão principal', type: 'lng', required: true },
+      hours: { label: 'Horário de visita', type: 'text', max: 160 },
+      rules: { label: 'Regras e avisos (um por linha)', type: 'longText', max: 1500 },
+      outline: { label: 'Contorno do cemitério', type: 'polygon' },
+      pois: { label: 'Portões e serviços', type: 'pois' },
+      paths: { label: 'Ruas internas', type: 'paths' },
       overlay: { label: 'Planta por cima do mapa', type: 'overlay' },
     },
   },
@@ -86,6 +97,7 @@ export const SCHEMAS = {
       dependentCents: { label: 'Valor por dependente (R$, só planos)', type: 'money' },
       maxDependents: { label: 'Máximo de dependentes (só planos)', type: 'number', min: 0, max: 20 },
       waitingDays: { label: 'Carência em dias (só planos)', type: 'number', min: 0, max: 365 },
+      group: { label: 'Grupo de escolha única (itens do mesmo grupo não vão juntos, ex.: transmissão)', type: 'text', max: 30 },
       includedAddonIds: { label: 'Itens já inclusos (só funerais)', type: 'refList', collection: 'catalog', kind: 'addon', max: 30 },
       photo: { label: 'Foto', type: 'image' },
       featured: { label: 'Destaque', type: 'bool' },
@@ -114,6 +126,36 @@ function parseOverlay(value, label, options) {
   if (!ok) throw new Error(`${label} inválida`);
   const opacity = Number(value.opacity);
   return { url: value.url, sw: value.sw.map(Number), ne: value.ne.map(Number), opacity: opacity >= 0 && opacity <= 1 ? opacity : 0.6 };
+}
+
+export const POI_KINDS = {
+  gate: 'Portão',
+  office: 'Administração',
+  chapel: 'Capela',
+  restroom: 'Banheiro',
+  water: 'Torneira',
+  parking: 'Estacionamento',
+  flowers: 'Floricultura',
+  landmark: 'Referência',
+};
+
+function parsePois(value, label) {
+  if (!Array.isArray(value) || value.length > 60) throw new Error(`${label} inválidos`);
+  return value.map((p) => {
+    if (!Object.hasOwn(POI_KINDS, p?.kind) || !isValidLatLng(p.lat, p.lng)) throw new Error(`${label} inválidos`);
+    return { kind: p.kind, name: cleanText(p.name, 80) || POI_KINDS[p.kind], lat: Number(p.lat), lng: Number(p.lng) };
+  });
+}
+
+// Imported, not drawn by hand: crossings must share an exact vertex for routing.
+function parsePaths(value, label) {
+  if (!Array.isArray(value) || value.length > 500) throw new Error(`${label} inválidas`);
+  return value.map((p) => {
+    const line = p?.line;
+    const ok = Array.isArray(line) && line.length >= 2 && line.length <= 300 && line.every((q) => Array.isArray(q) && isValidLatLng(q[0], q[1]));
+    if (!ok) throw new Error(`${label} inválidas`);
+    return { name: cleanText(p.name, 60), line: line.map(([lat, lng]) => [Number(lat), Number(lng)]) };
+  });
 }
 
 function parseField(field, value, exists, options) {
@@ -157,7 +199,8 @@ function parseField(field, value, exists, options) {
       return String(value);
     case 'url': {
       const url = cleanText(value, 500);
-      if (!/^https:\/\/\S+$/.test(url)) throw new Error(`${field.label}: use um link que começa com https://`);
+      // The sample ceremonies point at a local still instead of a real stream.
+      if (!/^https:\/\/\S+$/.test(url) && !/^\/img\/[a-z0-9-]+\.jpg$/.test(url)) throw new Error(`${field.label}: use um link que começa com https://`);
       return url;
     }
     case 'image':
@@ -177,6 +220,10 @@ function parseField(field, value, exists, options) {
       return parsePolygon(value, field.label);
     case 'overlay':
       return parseOverlay(value, field.label, options);
+    case 'pois':
+      return parsePois(value, field.label);
+    case 'paths':
+      return parsePaths(value, field.label);
     default:
       throw new Error(`Campo desconhecido: ${field.label}`);
   }
@@ -197,6 +244,7 @@ export function validateRecord(collection, input, exists = () => true, options =
     record[key] = parseField(field, value, exists, options);
   }
   if ('lat' in record && (record.lat == null) !== (record.lng == null)) throw new Error('Preencha latitude e longitude juntas');
+  if (record.streamAccess === 'password' && !record.streamPassword) throw new Error('Defina a senha da transmissão');
   return record;
 }
 

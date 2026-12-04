@@ -38,10 +38,15 @@ export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }) 
   if (!base || base.kind !== 'package') throw new Error('Escolha um dos funerais');
 
   const lines = [lineFor(base, 1)];
+  // One item per group (e.g. a single stream option), counting what the package already includes.
+  const all = new Map(catalog.map((i) => [i.id, i]));
+  const groups = new Map((base.includedAddonIds ?? []).map((id) => all.get(id)).filter((i) => i?.group).map((i) => [i.group, i.name]));
   for (const [id, rawQty] of Object.entries(addons)) {
     const item = active.get(id);
     if (!item || item.kind !== 'addon') throw new Error('Item do orçamento indisponível');
     if (isIncluded(base, id)) throw new Error(`${item.name} já está incluso no funeral ${base.name}`);
+    if (item.group && groups.has(item.group)) throw new Error(`Escolha só uma opção: ${groups.get(item.group)} ou ${item.name}`);
+    if (item.group) groups.set(item.group, item.name);
     const qty = item.unit === 'km' ? Number(distanceKm) : Number(rawQty);
     const max = item.unit === 'km' ? MAX_TRANSFER_KM : MAX_ADDON_QTY;
     if (!Number.isInteger(qty) || qty < 1 || qty > max) {

@@ -78,10 +78,10 @@ function farewellSection() {
       h('div', { class: 'stack-lg' },
         h('h2', null, 'A despedida do jeito da família'),
         h('ul', { class: 'ruled' },
-          h('li', null, h('span', null, 'Velório e sepultamento')),
+          h('li', null, h('span', null, 'Velório e sepultamento'), h('a', { class: 'link-action', href: '/cemiterio/cem1' }, 'Mapa do cemitério')),
           h('li', null, h('span', null, 'Cremação')),
           h('li', null, h('span', null, 'Translado para outra cidade')),
-          h('li', null, h('span', null, 'Transmissão ao vivo para quem está longe')),
+          h('li', null, h('span', null, 'Transmissão ao vivo para quem está longe'), h('a', { class: 'link-action', href: '/transmissao' }, 'Ver as opções')),
           h('li', null, h('span', null, 'Cartório e documentos com a nossa equipe'))),
         h('a', { class: 'link-action', href: '/flores' }, 'Enviar uma coroa de flores'))));
 }

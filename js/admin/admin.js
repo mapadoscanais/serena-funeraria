@@ -164,7 +164,7 @@ function requestDetails(r) {
     case 'urgent':
       return [
         `Local: ${URGENT_PLACES[d.place] ?? 'não informado'}`,
-        d.hasPlan ? 'Tem plano funerário' : 'Sem plano informado',
+        ({ yes: 'Tem plano funerário', true: 'Tem plano funerário', no: 'Sem plano funerário' })[d.hasPlan] ?? 'Não sabe se tem plano',
         d.deceasedName ? `Falecido: ${d.deceasedName}` : null,
       ];
     case 'plan':

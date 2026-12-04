@@ -40,11 +40,13 @@ export function renderFuneral({ site }) {
   const addonRows = new Map();
   function syncIncluded() {
     const base = packages.find((p) => p.id === state.packageId);
+    const includedGroups = new Map((base.includedAddonIds ?? []).map((id) => site.catalog.find((i) => i.id === id) ?? addons.find((a) => a.id === id)).filter((a) => a?.group).map((a) => [a.group, a.name]));
     for (const [id, row] of addonRows) {
       const included = isIncluded(base, id);
-      row.checkbox.disabled = included;
-      row.note.textContent = included ? `Já incluso no ${base.name}` : '';
-      if (included && row.checkbox.checked) {
+      const groupTaken = !included && includedGroups.get(row.group);
+      row.checkbox.disabled = included || Boolean(groupTaken);
+      row.note.textContent = included ? `Já incluso no ${base.name}` : groupTaken ? `O ${base.name} já inclui ${groupTaken}` : '';
+      if ((included || groupTaken) && row.checkbox.checked) {
         row.checkbox.checked = false;
         delete state.addons[id];
       }
@@ -56,6 +58,14 @@ export function renderFuneral({ site }) {
       ? input({ type: 'number', inputmode: 'numeric', min: 1, max: MAX_TRANSFER_KM, placeholder: 'km', 'aria-label': 'Distância em km', disabled: true })
       : null;
     const checkbox = h('input', { type: 'checkbox', onchange: (e) => {
+      if (e.target.checked && addon.group) {
+        for (const [otherId, row] of addonRows) {
+          if (otherId !== addon.id && row.group === addon.group && row.checkbox.checked) {
+            row.checkbox.checked = false;
+            delete state.addons[otherId];
+          }
+        }
+      }
       if (e.target.checked) state.addons[addon.id] = 1;
       else delete state.addons[addon.id];
       if (km) {
@@ -66,7 +76,7 @@ export function renderFuneral({ site }) {
     } });
     km?.addEventListener('input', () => { state.distanceKm = Number(km.value); refresh(); });
     const note = h('span', { class: 'tag' });
-    addonRows.set(addon.id, { checkbox, note });
+    addonRows.set(addon.id, { checkbox, note, group: addon.group });
     return h('li', null, h('label', { class: 'check' },
       checkbox,
       h('span', null, h('strong', null, addon.name), h('br'), h('span', { class: 'small' }, addon.summary), h('br'), note, km ? h('span', { class: 'field' }, km) : null),

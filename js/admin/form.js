@@ -1,5 +1,5 @@
 import { api, h, notice } from '../ui.js';
-import { SCHEMAS } from '../shared/schema.js';
+import { SCHEMAS, POI_KINDS } from '../shared/schema.js';
 import { isoToBrasilia } from '../shared/format.js';
 import { pointPicker, polygonDrawer, overlayEditor, uploadImage } from './map-fields.js';
 
@@ -99,9 +99,27 @@ function buildControl(key, def, values, ctx) {
       return overlayEditor(values, key, ctx);
     case 'url':
       return text({ type: 'url', maxlength: 500, placeholder: 'https://' });
+    case 'pois':
+      return poisControl(values, key);
+    case 'paths':
+      return h('p', { class: 'small' }, current?.length
+        ? `${current.length} trechos importados do OpenStreetMap. Usados para o guia a pé até o túmulo.`
+        : 'Nenhuma rua interna importada. O guia a pé usa a linha reta do portão até o túmulo.');
     default:
       return text({ type: 'text', maxlength: def.max });
   }
+}
+
+// One point per line: "Capela; -22.73; -47.63; capela". The last part is the kind, by its label.
+function poisControl(values, key) {
+  const kindByLabel = Object.fromEntries(Object.entries(POI_KINDS).map(([k, label]) => [label.toLowerCase(), k]));
+  const area = h('textarea', { class: 'input', rows: 6, oninput: (e) => {
+    values[key] = e.target.value.split('\n').map((row) => row.split(';').map((part) => part.trim())).filter((parts) => parts.length >= 3)
+      .map(([name, lat, lng, kind]) => ({ name, lat: lat ? Number(lat) : NaN, lng: lng ? Number(lng) : NaN, kind: kindByLabel[(kind || 'referência').toLowerCase()] ?? kind }));
+  } });
+  area.value = (values[key] ?? []).map((p) => [p.name, p.lat, p.lng, POI_KINDS[p.kind]].join('; ')).join('\n');
+  return h('div', { class: 'stack' }, area,
+    h('p', { class: 'small' }, `Um por linha: nome; latitude; longitude; tipo. Tipos: ${Object.values(POI_KINDS).join(', ')}.`));
 }
 
 function galleryControl(values, key, max) {

@@ -1,25 +1,38 @@
-// Fictional sample data. Coordinates sit over a real cemetery in São Paulo so the satellite view makes sense.
+// Fictional sample data over the real layout of Cemitério da Saudade, Piracicaba (SP).
+import { SAUDADE_OUTLINE, SAUDADE_PATHS, SAUDADE_SECTIONS, SAUDADE_GRAVES } from './seed-cemetery.js';
+
+const GATE = [-22.7279421, -47.6333593];
+const OFFICE = [-22.7282, -47.6336];
+
 export function seedData(now = Date.now()) {
   const hoursFromNow = (h) => new Date(now + h * 3600e3).toISOString();
   const daysAgo = (d) => new Date(now - d * 86400e3).toISOString().slice(0, 10);
-  const square = (id, name, south, west, north, east) => ({
-    id, cemeteryId: 'cem1', name, polygon: [[south, west], [south, east], [north, east], [north, west]],
-  });
+  const [g1, g2, g3] = SAUDADE_GRAVES;
 
   return {
     meta: { catalogVersion: 1 },
     cemeteries: [
-      { id: 'cem1', name: 'Cemitério Jardim da Saudade', address: 'Rua de Exemplo, 1600, São Paulo', lat: -23.54915, lng: -46.65745, overlay: null },
+      {
+        id: 'cem1', name: 'Cemitério da Saudade', address: 'Piracicaba, SP', lat: GATE[0], lng: GATE[1], overlay: null,
+        hours: 'Todos os dias, das 7h às 18h. Em Finados, das 6h às 19h.',
+        rules: 'Flores naturais são bem-vindas; vasos com água parada não são permitidos.\nCarros só entram com autorização da administração.\nCadeira de rodas disponível na administração, sem custo.\nReformas e placas no túmulo precisam de autorização prévia.',
+        outline: SAUDADE_OUTLINE,
+        paths: SAUDADE_PATHS,
+        pois: [
+          { kind: 'gate', name: 'Portão de entrada', lat: GATE[0], lng: GATE[1] },
+          { kind: 'office', name: 'Administração e velório', lat: OFFICE[0], lng: OFFICE[1] },
+          { kind: 'restroom', name: 'Banheiros', lat: -22.72845, lng: -47.63375 },
+          { kind: 'water', name: 'Torneira para flores', lat: -22.72965, lng: -47.63445 },
+          { kind: 'landmark', name: 'Praça central', lat: -22.73013, lng: -47.63564 },
+          { kind: 'parking', name: 'Estacionamento na rua', lat: -22.72775, lng: -47.63330 },
+        ],
+      },
     ],
-    sections: [
-      square('qa', 'Quadra A', -23.5500, -46.6580, -23.5495, -46.6572),
-      square('qb', 'Quadra B', -23.5508, -46.6580, -23.5503, -46.6572),
-      square('qc', 'Quadra C', -23.5508, -46.6570, -23.5503, -46.6562),
-    ],
+    sections: SAUDADE_SECTIONS.map((polygon, i) => ({ id: `q${i + 1}`, cemeteryId: 'cem1', name: `Quadra ${i + 1}`, polygon })),
     graves: [
-      { id: 'jz1', cemeteryId: 'cem1', sectionId: 'qa', street: 'Alameda das Flores', number: '12', lat: -23.54976, lng: -46.65765, accuracyM: 2, careUntil: '2027-06-30' },
-      { id: 'jz2', cemeteryId: 'cem1', sectionId: 'qb', street: 'Alameda dos Ipês', number: '48', lat: -23.55056, lng: -46.65742, accuracyM: 3, careUntil: null },
-      { id: 'jz3', cemeteryId: 'cem1', sectionId: 'qc', street: 'Rua da Paz', number: '7', lat: -23.55048, lng: -46.65648, accuracyM: 4, careUntil: null },
+      { id: 'jz1', cemeteryId: 'cem1', sectionId: 'q3', street: 'Travessa C', number: '12', lat: g1[0], lng: g1[1], accuracyM: 2, careUntil: '2027-06-30' },
+      { id: 'jz2', cemeteryId: 'cem1', sectionId: 'q5', street: 'Travessa F', number: '48', lat: g2[0], lng: g2[1], accuracyM: 3, careUntil: null },
+      { id: 'jz3', cemeteryId: 'cem1', sectionId: 'q7', street: 'Travessa G', number: '7', lat: g3[0], lng: g3[1], accuracyM: 4, careUntil: null },
     ],
     deceased: [
       {
@@ -40,8 +53,14 @@ export function seedData(now = Date.now()) {
       },
     ],
     ceremonies: [
-      { id: 'ev1', deceasedId: 'josecar', kind: 'wake', startsAt: hoursFromNow(20), durationMin: 240, place: 'Sala Ipê, Capela Jardim da Saudade', lat: -23.54915, lng: -46.65745, streamUrl: null },
-      { id: 'ev2', deceasedId: 'josecar', kind: 'burial', startsAt: hoursFromNow(25), durationMin: 60, place: 'Cemitério Jardim da Saudade, Quadra B, número 48', lat: -23.55056, lng: -46.65742, streamUrl: null },
+      { id: 'ev1', deceasedId: 'josecar', kind: 'wake', startsAt: hoursFromNow(20), durationMin: 240, place: 'Sala Ipê, velório do Cemitério da Saudade', lat: OFFICE[0], lng: OFFICE[1],
+        streamUrl: '/img/capela.jpg', streamAccess: 'password', streamPassword: 'saudade', replayDays: '7', liveWall: true },
+      { id: 'ev2', deceasedId: 'josecar', kind: 'burial', startsAt: hoursFromNow(25), durationMin: 60, place: 'Cemitério da Saudade, Quadra 5, Travessa F, número 48', lat: g2[0], lng: g2[1],
+        streamUrl: '/img/capela.jpg', streamAccess: 'public', streamPassword: null, replayDays: '0', liveWall: false },
+      { id: 'ev3', deceasedId: 'mariaap', kind: 'wake', startsAt: hoursFromNow(-100), durationMin: 240, place: 'Sala Jacarandá, velório do Cemitério da Saudade', lat: OFFICE[0], lng: OFFICE[1],
+        streamUrl: '/img/capela.jpg', streamAccess: 'link', streamPassword: null, replayDays: '30', liveWall: true },
+      { id: 'ev4', deceasedId: 'mariaap', kind: 'mass', startsAt: hoursFromNow(50), durationMin: 60, place: 'Paróquia de Exemplo, Piracicaba', lat: null, lng: null,
+        streamUrl: '/img/capela.jpg', streamAccess: 'password', streamPassword: 'maria', replayDays: '30', liveWall: true },
     ],
     catalog: [
       plan('pl1', 'Individual', 'Para uma pessoa, sem dependentes.', 2990, 0, 0, 90, false,
@@ -55,21 +74,33 @@ export function seedData(now = Date.now()) {
       { ...item('pk2', 'package', 'Tradicional', 'O mais escolhido pelas famílias.', 549000, 'once', true,
         'Urna envernizada\nTanatopraxia\nVelório de até 24 horas\nCoroa de flores\nRemoção em até 50 km\nCartório resolvido pela equipe'), includedAddonIds: ['ad5'] },
       { ...item('pk3', 'package', 'Superior', 'Cerimônia completa e sem preocupação.', 1190000, 'once', false,
-        'Urna de madeira nobre\nTanatopraxia e ornamentação\nSala ampla por até 24 horas\nDuas coroas de flores\nCerimonialista\nTransmissão ao vivo'), includedAddonIds: ['ad4', 'ad5', 'ad6'] },
+        'Urna de madeira nobre\nTanatopraxia e ornamentação\nSala ampla por até 24 horas\nDuas coroas de flores\nCerimonialista\nTransmissão profissional'), includedAddonIds: ['ad7', 'ad5', 'ad6'] },
       item('ad1', 'addon', 'Cremação', 'Inclui a urna para as cinzas.', 320000, 'once'),
       item('ad2', 'addon', 'Translado', 'Cobrado pela distância da rota.', 450, 'km'),
       item('ad3', 'addon', 'Coroa de flores extra', 'Faixa com a mensagem da família.', 39000, 'once'),
-      item('ad4', 'addon', 'Transmissão ao vivo', 'Para quem não pode estar presente.', 29000, 'once'),
+      { ...item('ad4', 'addon', 'Transmissão pelo celular', 'Uma câmera fixa, link privado e gravação por 7 dias.', 19000, 'once', false,
+        'Uma câmera fixa em tripé\nLink privado para mandar pelo WhatsApp\nGravação disponível por 7 dias\nMural de mensagens na página'), group: 'stream' },
+      { ...item('ad7', 'addon', 'Transmissão profissional', 'Duas câmeras, operador no local e senha.', 59000, 'once', true,
+        'Duas câmeras e microfone na fala\nOperador da equipe no local\nSenha para assistir, se a família quiser\nInternet de reserva por 4G\nGravação disponível por 30 dias\nPausa da câmera nos momentos íntimos'), group: 'stream' },
+      item('ad8', 'addon', 'Vídeo da cerimônia editado', 'Entregue em até três dias, para guardar.', 29000, 'once', false,
+        'Cortes dos melhores momentos\nLink para baixar em alta qualidade\nCópia num pendrive com caixa'),
       item('ad5', 'addon', 'Tanatopraxia', 'Conservação para velórios longos ou translado.', 89000, 'once'),
       item('ad6', 'addon', 'Cerimonialista', 'Conduz a despedida do começo ao fim.', 69000, 'once'),
       item('fl1', 'flowers', 'Coroa Serenidade', 'Flores brancas e folhagem, faixa inclusa.', 32000, 'once', true, '', '/img/coroa.jpg'),
       item('fl2', 'flowers', 'Coroa Saudade', 'Rosas, lírios e crisântemos.', 48000, 'once', false, '', '/img/flores-mesa.jpg'),
       item('fl3', 'flowers', 'Arranjo de mesa', 'Para o velório ou para a casa da família.', 18000, 'once', false, '', '/img/sala-velorio.jpg'),
-      item('cr1', 'care', 'Cuidado do jazigo', 'Limpeza mensal, flores e foto pelo WhatsApp.', 8900, 'month'),
-      item('tr1', 'tribute', 'Homenagem completa', 'Galeria de fotos na página por um ano.', 14900, 'year'),
-      item('tr2', 'tribute', 'Placa de bronze com QR', 'Para a lápide, leva direto à homenagem.', 39000, 'once'),
-      item('tr3', 'tribute', 'Vídeo de homenagem', 'Fotos da família com música, pronto para compartilhar.', 19000, 'once'),
-      item('sp1', 'support', 'Assessoria depois da despedida', 'Certidões, pensão no INSS, seguros e bancos.', 69000, 'once'),
+      item('cr1', 'care', 'Cuidado do jazigo', 'Limpeza todo mês, flores frescas e foto pelo WhatsApp.', 8900, 'month', false,
+        'Limpeza da lápide uma vez por mês\nFlores naturais da estação\nFoto do túmulo pelo WhatsApp depois de cada visita\nFlores extras em datas que a família marcar'),
+      item('tr1', 'tribute', 'Homenagem completa', 'Galeria com até 30 fotos na página, renovada por ano.', 14900, 'year', false,
+        'Galeria com até 30 fotos\nA família edita a história e as fotos\nPágina continua no ar depois do primeiro ano, só sem a galeria, se não renovar'),
+      item('tr2', 'tribute', 'Placa de bronze com QR', 'Para a lápide, leva direto à homenagem.', 39000, 'once', false,
+        'Bronze fundido, 10 × 10 cm\nFixação na lápide incluída\nPronta em até 15 dias'),
+      item('tr3', 'tribute', 'Vídeo de homenagem', 'Fotos da família com música, pronto para compartilhar.', 19000, 'once', false,
+        'Até 3 minutos e 40 fotos\nMúsica escolhida pela família\nUma rodada de ajustes\nPronto em até 3 dias'),
+      item('sp1', 'support', 'Assessoria depois da despedida', 'Certidões, pensão no INSS, seguros e bancos, por 60 dias.', 69000, 'once', false,
+        'Acompanhamento por 60 dias\nLista dos documentos de cada pedido\nPedido da pensão por morte no Meu INSS\nAviso a bancos e seguradoras\nTaxas de cartório pagas à parte'),
+      item('sp2', 'support', 'Acolhimento com psicóloga', 'Sessão de 50 minutos, por vídeo ou presencial.', 18000, 'once', false,
+        'Psicóloga parceira com experiência em luto\nPrimeira conversa em até 7 dias\nPor vídeo ou no consultório'),
     ],
     messages: [
       { id: 'm1', deceasedId: 'mariaap', kind: 'message', author: 'Fernanda, neta', text: 'Vó, obrigada pelos abraços e pelas tardes no jardim.', status: 'approved', createdAt: hoursFromNow(-30) },
@@ -81,7 +112,7 @@ export function seedData(now = Date.now()) {
 }
 
 function item(id, kind, name, summary, priceCents, unit, featured = false, includes = '', photo = null) {
-  return { id, kind, name, summary, includes, priceCents, unit, dependentCents: null, maxDependents: null, waitingDays: null, includedAddonIds: [], photo, featured, active: true };
+  return { id, kind, name, summary, includes, priceCents, unit, group: '', dependentCents: null, maxDependents: null, waitingDays: null, includedAddonIds: [], photo, featured, active: true };
 }
 
 function plan(id, name, summary, priceCents, dependentCents, maxDependents, waitingDays, featured, includes) {
