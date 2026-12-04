@@ -1,0 +1,212 @@
+import { CEREMONY_LABELS } from './tribute.js';
+import { brasiliaToIso, cleanText } from './format.js';
+import { isValidLatLng } from './geo.js';
+
+export const CATALOG_KINDS = {
+  plan: 'Plano funerário',
+  package: 'Funeral completo',
+  addon: 'Item do funeral',
+  flowers: 'Flores e coroas',
+  care: 'Cuidado do jazigo',
+  tribute: 'Homenagem online',
+  support: 'Apoio depois da despedida',
+};
+
+export const PRICE_UNITS = { once: 'por serviço', month: 'por mês', year: 'por ano', km: 'por km' };
+
+export const SCHEMAS = {
+  deceased: {
+    title: 'Falecidos',
+    fields: {
+      name: { label: 'Nome completo', type: 'text', max: 120, required: true },
+      birthDate: { label: 'Nascimento', type: 'date' },
+      deathDate: { label: 'Falecimento', type: 'date' },
+      photo: { label: 'Foto', type: 'image' },
+      epitaph: { label: 'Frase de homenagem', type: 'text', max: 160 },
+      bio: { label: 'História', type: 'longText', max: 4000 },
+      graveId: { label: 'Jazigo', type: 'ref', collection: 'graves' },
+      premium: { label: 'Homenagem completa (mostra a galeria)', type: 'bool' },
+      gallery: { label: 'Galeria de fotos (até 12)', type: 'gallery', max: 12 },
+      published: { label: 'Página pública no ar', type: 'bool' },
+    },
+  },
+  ceremonies: {
+    title: 'Velório e sepultamento',
+    fields: {
+      deceasedId: { label: 'Falecido', type: 'ref', collection: 'deceased', required: true },
+      kind: { label: 'Tipo', type: 'choice', options: CEREMONY_LABELS, required: true },
+      startsAt: { label: 'Data e hora (Brasília)', type: 'datetime', required: true },
+      durationMin: { label: 'Duração em minutos', type: 'number', min: 10, max: 1440 },
+      place: { label: 'Local', type: 'text', max: 200, required: true },
+      lat: { label: 'Latitude do local', type: 'lat' },
+      lng: { label: 'Longitude do local', type: 'lng' },
+      streamUrl: { label: 'Link da transmissão ao vivo', type: 'url' },
+    },
+  },
+  graves: {
+    title: 'Jazigos',
+    fields: {
+      cemeteryId: { label: 'Cemitério', type: 'ref', collection: 'cemeteries', required: true },
+      sectionId: { label: 'Quadra', type: 'ref', collection: 'sections' },
+      street: { label: 'Rua ou alameda', type: 'text', max: 60 },
+      number: { label: 'Número', type: 'text', max: 20, required: true },
+      lat: { label: 'Latitude', type: 'lat', required: true },
+      lng: { label: 'Longitude', type: 'lng', required: true },
+      accuracyM: { label: 'Precisão da marcação em metros', type: 'number', min: 0, max: 5000 },
+      careUntil: { label: 'Manutenção paga até', type: 'date' },
+    },
+  },
+  sections: {
+    title: 'Quadras',
+    fields: {
+      cemeteryId: { label: 'Cemitério', type: 'ref', collection: 'cemeteries', required: true },
+      name: { label: 'Nome da quadra', type: 'text', max: 60, required: true },
+      polygon: { label: 'Desenho da quadra', type: 'polygon' },
+    },
+  },
+  cemeteries: {
+    title: 'Cemitérios',
+    fields: {
+      name: { label: 'Nome', type: 'text', max: 120, required: true },
+      address: { label: 'Endereço', type: 'text', max: 200 },
+      lat: { label: 'Latitude da entrada', type: 'lat', required: true },
+      lng: { label: 'Longitude da entrada', type: 'lng', required: true },
+      overlay: { label: 'Planta por cima do mapa', type: 'overlay' },
+    },
+  },
+  catalog: {
+    title: 'Planos e produtos',
+    fields: {
+      kind: { label: 'Tipo', type: 'choice', options: CATALOG_KINDS, required: true },
+      name: { label: 'Nome', type: 'text', max: 100, required: true },
+      summary: { label: 'Resumo', type: 'text', max: 160 },
+      includes: { label: 'O que inclui (um item por linha)', type: 'longText', max: 1500 },
+      priceCents: { label: 'Preço (R$)', type: 'money', required: true },
+      unit: { label: 'Cobrança', type: 'choice', options: PRICE_UNITS, required: true },
+      dependentCents: { label: 'Valor por dependente (R$, só planos)', type: 'money' },
+      maxDependents: { label: 'Máximo de dependentes (só planos)', type: 'number', min: 0, max: 20 },
+      waitingDays: { label: 'Carência em dias (só planos)', type: 'number', min: 0, max: 365 },
+      includedAddonIds: { label: 'Itens já inclusos (só funerais)', type: 'refList', collection: 'catalog', kind: 'addon', max: 30 },
+      photo: { label: 'Foto', type: 'image' },
+      featured: { label: 'Destaque', type: 'bool' },
+      active: { label: 'À venda', type: 'bool' },
+    },
+  },
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UPLOAD_RE = /^\/uploads\/[a-z0-9]+\.(jpg|png|webp)$/;
+const PUBLIC_IMAGE_RE = /^(\/uploads\/[a-z0-9]+|\/img\/[a-z0-9-]+)\.(jpg|png|webp)$/;
+const DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function parsePolygon(value, label) {
+  const ok = Array.isArray(value) && value.length <= 200 && (value.length === 0 || value.length >= 3) &&
+    value.every((p) => Array.isArray(p) && isValidLatLng(p[0], p[1]));
+  if (!ok) throw new Error(`${label} inválido`);
+  return value.map(([lat, lng]) => [Number(lat), Number(lng)]);
+}
+
+// The overlay is axis-aligned (no rotation); a rotated plan needs a rotatable image layer.
+function parseOverlay(value, label, options) {
+  const urlOk = UPLOAD_RE.test(value?.url) || (options.allowDataImages && DATA_IMAGE_RE.test(value?.url));
+  const ok = value && urlOk && Array.isArray(value.sw) && Array.isArray(value.ne) &&
+    isValidLatLng(value.sw[0], value.sw[1]) && isValidLatLng(value.ne[0], value.ne[1]);
+  if (!ok) throw new Error(`${label} inválida`);
+  const opacity = Number(value.opacity);
+  return { url: value.url, sw: value.sw.map(Number), ne: value.ne.map(Number), opacity: opacity >= 0 && opacity <= 1 ? opacity : 0.6 };
+}
+
+function parseField(field, value, exists, options) {
+  const isImage = (v) => PUBLIC_IMAGE_RE.test(String(v)) || (options.allowDataImages && DATA_IMAGE_RE.test(String(v)));
+  switch (field.type) {
+    case 'text':
+    case 'longText': {
+      const text = cleanText(value, field.max);
+      if (field.required && !text) throw new Error(`Preencha: ${field.label}`);
+      return text;
+    }
+    case 'lat':
+    case 'lng': {
+      const n = Number(value);
+      const limit = field.type === 'lat' ? 90 : 180;
+      if (!Number.isFinite(n) || Math.abs(n) > limit) throw new Error(`${field.label} inválida`);
+      return n;
+    }
+    case 'number': {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < field.min || n > field.max) throw new Error(`${field.label} inválido`);
+      return n;
+    }
+    case 'money': {
+      const cents = Math.round(Number(String(value).replace(',', '.')) * 100);
+      if (!Number.isFinite(cents) || cents < 0) throw new Error(`${field.label} inválido`);
+      return cents;
+    }
+    case 'bool':
+      return value === true || value === 'true' || value === 'on';
+    case 'date':
+      if (!DATE_RE.test(value)) throw new Error(`${field.label} inválida`);
+      return value;
+    case 'datetime':
+      return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? brasiliaToIso(value) : new Date(value).toISOString();
+    case 'choice':
+      if (!Object.hasOwn(field.options, value)) throw new Error(`${field.label} inválido`);
+      return value;
+    case 'ref':
+      if (!exists(field.collection, String(value))) throw new Error(`${field.label} não encontrado`);
+      return String(value);
+    case 'url': {
+      const url = cleanText(value, 500);
+      if (!/^https:\/\/\S+$/.test(url)) throw new Error(`${field.label}: use um link que começa com https://`);
+      return url;
+    }
+    case 'image':
+      if (!isImage(value)) throw new Error(`${field.label} inválida`);
+      return String(value);
+    case 'gallery':
+      if (!Array.isArray(value) || value.length > field.max || !value.every(isImage)) {
+        throw new Error(`${field.label}: fotos inválidas`);
+      }
+      return value.map(String);
+    case 'refList':
+      if (!Array.isArray(value) || value.length > field.max || !value.every((id) => exists(field.collection, String(id)))) {
+        throw new Error(`${field.label}: item não encontrado`);
+      }
+      return [...new Set(value.map(String))];
+    case 'polygon':
+      return parsePolygon(value, field.label);
+    case 'overlay':
+      return parseOverlay(value, field.label, options);
+    default:
+      throw new Error(`Campo desconhecido: ${field.label}`);
+  }
+}
+
+// allowDataImages is only for the in-browser demo, which has no upload folder.
+export function validateRecord(collection, input, exists = () => true, options = {}) {
+  const schema = SCHEMAS[collection];
+  if (!schema) throw new Error('Cadastro desconhecido');
+  const record = {};
+  for (const [key, field] of Object.entries(schema.fields)) {
+    const value = input?.[key];
+    if (value === undefined || value === null || value === '') {
+      if (field.required) throw new Error(`Preencha: ${field.label}`);
+      record[key] = field.type === 'bool' ? false : null;
+      continue;
+    }
+    record[key] = parseField(field, value, exists, options);
+  }
+  if ('lat' in record && (record.lat == null) !== (record.lng == null)) throw new Error('Preencha latitude e longitude juntas');
+  return record;
+}
+
+const MAGIC_BYTES = { jpeg: '\xFF\xD8\xFF', png: '\x89PNG', webp: 'RIFF' };
+
+export function parseImageDataUrl(dataUrl, maxBytes = 6 * 1024 * 1024) {
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl));
+  if (!match) throw new Error('Envie uma imagem JPG, PNG ou WEBP');
+  const [, type, base64] = match;
+  if (Math.floor((base64.length * 3) / 4) > maxBytes) throw new Error('Imagem grande demais');
+  if (!atob(base64.slice(0, 16)).startsWith(MAGIC_BYTES[type])) throw new Error('Arquivo de imagem inválido');
+  return { extension: type === 'jpeg' ? 'jpg' : type, base64 };
+}

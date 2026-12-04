@@ -1,0 +1,37 @@
+import { api, h, portrait } from '../ui.js';
+import { formatDate, formatDateTime } from '../shared/format.js';
+import { CEREMONY_LABELS } from '../shared/tribute.js';
+
+export async function renderObituaries() {
+  const list = h('div', { 'aria-live': 'polite' });
+  let timer;
+
+  async function search(q = '') {
+    const people = await api(`/api/obituaries?q=${encodeURIComponent(q)}`);
+    list.replaceChildren(...(people.length ? people.map(card) : [h('p', { class: 'muted' }, 'Ninguém encontrado com esse nome.')]));
+  }
+
+  const box = h('input', {
+    class: 'input', type: 'search', placeholder: 'Nome de quem você procura', 'aria-label': 'Procurar pelo nome',
+    oninput: () => { clearTimeout(timer); timer = setTimeout(() => search(box.value), 250); },
+  });
+
+  await search();
+
+  return h('section', { class: 'container section stack-lg' },
+    h('div', { class: 'section-head' },
+      h('h1', null, 'Falecimentos'),
+      h('p', null, 'Horários de velório, homenagens e o caminho até o jazigo.')),
+    box,
+    list);
+}
+
+function card(person) {
+  const next = person.ceremonies.find((c) => Date.parse(c.startsAt) > Date.now() - 6 * 3600e3);
+  return h('a', { class: 'obituary', href: `/homenagem/${person.id}` },
+    portrait(person),
+    h('div', null,
+      h('h3', null, person.name),
+      h('p', { class: 'small' }, [formatDate(person.birthDate), formatDate(person.deathDate)].filter(Boolean).join(' a ')),
+      next ? h('p', null, `${CEREMONY_LABELS[next.kind]}: ${formatDateTime(next.startsAt)}`) : null));
+}

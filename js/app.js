@@ -1,0 +1,105 @@
+import { api, h, telHref, IS_DEMO, BASE, stripBase } from './ui.js';
+import { renderHome } from './views/home.js';
+import { renderUrgent } from './views/urgent.js';
+import { renderPlans } from './views/plans.js';
+import { renderFuneral } from './views/funeral.js';
+import { renderFlowers } from './views/flowers.js';
+import { renderObituaries } from './views/obituaries.js';
+import { renderTribute } from './views/tribute.js';
+import { renderGrave } from './views/grave.js';
+import { renderSupport } from './views/support.js';
+
+const ROUTES = [
+  [/^\/$/, renderHome, null],
+  [/^\/agora$/, renderUrgent, 'Alguém faleceu agora'],
+  [/^\/planos$/, renderPlans, 'Planos funerários'],
+  [/^\/funeral$/, renderFuneral, 'Orçamento de funeral'],
+  [/^\/flores$/, renderFlowers, 'Coroas de flores'],
+  [/^\/falecimentos$/, renderObituaries, 'Falecimentos'],
+  [/^\/apoio$/, renderSupport, 'Depois da despedida'],
+  [/^\/homenagem\/([a-z0-9]+)$/, renderTribute, null],
+  [/^\/jazigo\/([a-z0-9]+)$/, renderGrave, null],
+];
+
+const main = document.getElementById('app');
+const site = await api('/api/site');
+
+decorateShell();
+if (IS_DEMO) showDemoBar();
+else if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || link.target) return;
+  const url = new URL(link.href);
+  const target = stripBase(url.pathname);
+  if (url.origin !== location.origin || !ROUTES.some(([re]) => re.test(target))) return;
+  event.preventDefault();
+  if (url.pathname !== location.pathname || url.search !== location.search) history.pushState(null, '', url.pathname + url.search);
+  render();
+});
+window.addEventListener('popstate', render);
+
+render();
+
+async function render() {
+  const path = stripBase(location.pathname);
+  const route = ROUTES.find(([re]) => re.test(path));
+  const [re, view, title] = route ?? [];
+  markCurrentLinks(path);
+  window.scrollTo(0, 0);
+  if (!route) {
+    main.replaceChildren(notFound());
+    return;
+  }
+  document.title = title ? `${title} | ${site.brand}` : site.brand;
+  try {
+    const content = await view({ site, params: path.match(re).slice(1), query: new URLSearchParams(location.search) });
+    main.replaceChildren(content);
+  } catch (err) {
+    main.replaceChildren(err.status === 404 ? notFound() : failure(err));
+  }
+}
+
+function decorateShell() {
+  const label = document.querySelector('[data-phone-label]');
+  if (site.phone) {
+    label.textContent = site.phone;
+    label.closest('a').href = telHref(site.phone);
+  }
+}
+
+function markCurrentLinks(path) {
+  for (const link of document.querySelectorAll('.bar__links a, .tabbar a')) {
+    const target = stripBase(new URL(link.href).pathname);
+    const current = target === path || (target === '/falecimentos' && path.startsWith('/homenagem/'));
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function showDemoBar() {
+  const bar = h('div', { class: 'demo-bar' },
+    h('div', { class: 'container demo-bar__inner' },
+      h('span', null, 'Site de demonstração: pedidos e mensagens ficam só neste aparelho.'),
+      h('button', { class: 'link-action', type: 'button', onclick: async () => {
+        const { resetDemo } = await import('./demo/api.js');
+        resetDemo();
+        location.href = `${BASE}/`;
+      } }, 'Restaurar exemplo')));
+  document.body.prepend(bar);
+}
+
+function notFound() {
+  return h('section', { class: 'container section stack' },
+    h('h1', null, 'Página não encontrada'),
+    h('p', { class: 'lead' }, 'O endereço pode ter mudado. Procure pelo nome em falecimentos.'),
+    h('a', { class: 'link-action', href: '/falecimentos' }, 'Procurar uma homenagem'));
+}
+
+function failure(err) {
+  return h('section', { class: 'container section stack' },
+    h('h2', null, 'Não carregou'),
+    h('p', null, err.message),
+    h('a', { class: 'link-action', href: location.pathname }, 'Tentar de novo'));
+}

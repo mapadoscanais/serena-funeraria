@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img" aria-label="Serena Funerária">
+  <g transform="translate(4 16)">
+    <g fill="#5B4632"><path d="M40.8 13.9A12 12 0 1 0 40.8 30.1A10 10 0 1 1 40.8 13.9Z"/><path d="M23.2 33.9A12 12 0 1 1 23.2 50.1A10 10 0 1 0 23.2 33.9Z"/></g>
+    <path fill="#C8792C" d="M47 9c.5 3.2 1.6 4.3 4.8 4.8-3.2.5-4.3 1.6-4.8 4.8-.5-3.2-1.6-4.3-4.8-4.8 3.2-.5 4.3-1.6 4.8-4.8z"/>
+  </g>
+  <text x="78" y="56" fill="#5B4632" font-family="'Bodoni Moda', Georgia, serif" font-size="40" font-weight="500">Serena</text>
+  <text x="80" y="80" fill="#6E5A49" font-family="'Source Sans 3', Arial, sans-serif" font-size="16">Funerária</text>
+</svg>

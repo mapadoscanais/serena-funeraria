@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR" data-base="/serena-funeraria" data-demo="1" data-brand="Serena Funerária">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Serena Funerária</title>
+  <meta name="description" content="Funerária e planos de assistência familiar">
+  <meta name="theme-color" content="#5B4632">
+  <link rel="manifest" href="/serena-funeraria/manifest.webmanifest">
+  <link rel="icon" href="/serena-funeraria/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/serena-funeraria/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Source+Sans+3:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/serena-funeraria/css/app.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="container bar__inner">
+      <a class="wordmark" href="/serena-funeraria/" aria-label="Serena Funerária, início"><img class="wordmark__mark" src="/serena-funeraria/brand/symbol.svg" alt="" width="34" height="34"><span class="wordmark__name">Serena</span><span class="wordmark__kind">Funerária</span></a>
+      <nav class="bar__links" aria-label="Principal">
+        <a href="/serena-funeraria/planos">Planos</a>
+        <a href="/serena-funeraria/funeral">Funeral</a>
+        <a href="/serena-funeraria/flores">Flores</a>
+        <a href="/serena-funeraria/falecimentos">Falecimentos</a>
+      </nav>
+      <a class="bar__urgent" href="/serena-funeraria/agora"><strong><span class="hide-sm">Atendimento </span>24 horas</strong><span class="small" data-phone-label>Fale com a equipe</span></a>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <div class="container loading">Carregando…</div>
+    <noscript><div class="container loading">Ative o JavaScript para usar o site. Em caso de urgência, ligue para a funerária.</div></noscript>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon__grid">
+      <div class="stack">
+        <a class="wordmark wordmark--light" href="/serena-funeraria/" aria-label="Serena Funerária, início"><img class="wordmark__mark" src="/serena-funeraria/brand/symbol-light.svg" alt="" width="34" height="34"><span class="wordmark__name">Serena</span><span class="wordmark__kind">Funerária</span></a>
+        <p class="muted">Funerária e planos de assistência familiar.</p>
+      </div>
+      <ul>
+        <li><a href="/serena-funeraria/agora">Alguém faleceu agora</a></li>
+        <li><a href="/serena-funeraria/planos">Planos funerários</a></li>
+        <li><a href="/serena-funeraria/funeral">Orçamento de funeral</a></li>
+        <li><a href="/serena-funeraria/flores">Coroas de flores</a></li>
+      </ul>
+      <ul>
+        <li><a href="/serena-funeraria/falecimentos">Falecimentos e velórios</a></li>
+        <li><a href="/serena-funeraria/apoio">Depois da despedida</a></li>
+        <li><a href="/serena-funeraria/painel">Área da funerária</a></li>
+        <li class="small">Imagens ilustrativas.</li>
+      </ul>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Atalhos">
+    <a href="/serena-funeraria/">Início</a>
+    <a href="/serena-funeraria/planos">Planos</a>
+    <a href="/serena-funeraria/funeral">Funeral</a>
+    <a href="/serena-funeraria/falecimentos">Homenagens</a>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="/serena-funeraria/js/app.js"></script>
+</body>
+</html>
