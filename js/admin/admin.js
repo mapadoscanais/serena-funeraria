@@ -2,7 +2,7 @@ import { api, h, input, field, notice, busy, IS_DEMO } from '../ui.js';
 import { SCHEMAS, CATALOG_KINDS, PRICE_UNITS } from '../shared/schema.js';
 import { CEREMONY_LABELS } from '../shared/tribute.js';
 import { formatDate, formatDateTime, formatMoney } from '../shared/format.js';
-import { REQUEST_TYPES, REQUEST_STATUS, MESSAGE_STATUS, URGENT_PLACES, phoneE164, formatPhone } from '../shared/labels.js';
+import { REQUEST_TYPES, REQUEST_STATUS, MESSAGE_STATUS, URGENT_PLACES, phoneE164, formatPhone, stagesFor, TRACKED_TYPES } from '../shared/labels.js';
 import { recordForm } from './form.js';
 
 const SECTIONS = [
@@ -177,10 +177,12 @@ function requestDetails(r) {
         d.referredBy ? `Indicado por ${d.referredBy.name} (protocolo ${d.referredBy.id.toUpperCase()})` : null,
       ];
     case 'quote':
+    case 'petquote':
     case 'order':
       return [
         ...(d.lines ?? []).map((l) => `${l.name}${l.unit === 'km' ? `, ${l.qty} km` : l.qty > 1 ? ` (${l.qty})` : ''}: ${formatMoney(l.totalCents)}`),
         `Total: ${formatMoney(d.totalCents)}`,
+        d.prepaid ? 'Quer deixar o funeral pago em vida (até 12 vezes)' : null,
         d.deceasedId ? `Para: ${label('deceased', ctx.find('deceased', d.deceasedId))}` : null,
         d.address ? `Entregar em: ${d.address}` : null,
         d.deliverBy ? `Até: ${formatDateTime(d.deliverBy)}` : null,
@@ -198,6 +200,10 @@ function renderRequests() {
     await api(`/api/admin/requests/${r.id}`, { method: 'PATCH', body: { status } });
     await reload();
   };
+  const setStage = async (r, stage) => {
+    await api(`/api/admin/requests/${r.id}`, { method: 'PATCH', body: { stage: Number(stage) } });
+    await reload();
+  };
   return h('section', null,
     h('h1', null, 'Atendimentos'),
     requests.length
@@ -210,7 +216,10 @@ function renderRequests() {
           h('p', { class: 'small' }, formatDateTime(r.createdAt))),
         h('div', { class: 'record-actions' },
           h('select', { class: 'input', 'aria-label': 'Situação', onchange: (e) => setStatus(r, e.target.value) },
-            Object.entries(REQUEST_STATUS).map(([value, text]) => h('option', { value, selected: value === r.status }, text)))))))
+            Object.entries(REQUEST_STATUS).map(([value, text]) => h('option', { value, selected: value === r.status }, text))),
+          TRACKED_TYPES.includes(r.type) ? h('select', { class: 'input', 'aria-label': 'Etapa que a família vê', onchange: (e) => setStage(r, e.target.value) },
+            stagesFor(r).map((text, i) => h('option', { value: i, selected: i === (r.stage ?? 0) }, `Etapa: ${text}`))) : null,
+          h('p', { class: 'small' }, `Protocolo ${r.id.toUpperCase()}`)))))
       : h('p', { class: 'muted' }, 'Nenhum atendimento ainda. Chamados, orçamentos e pedidos aparecem aqui.'));
 }
 

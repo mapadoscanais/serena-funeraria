@@ -12,6 +12,9 @@ import { renderCemetery } from './views/cemetery.js';
 import { renderStreaming } from './views/streaming.js';
 import { renderMember } from './views/member.js';
 import { renderPlanning } from './views/planning.js';
+import { renderPet } from './views/pet.js';
+import { renderPrices } from './views/prices.js';
+import { renderTrack } from './views/track.js';
 import { icon } from './icons.js';
 
 const ROUTES = [
@@ -28,6 +31,9 @@ const ROUTES = [
   [/^\/transmissao$/, renderStreaming, 'Transmissão ao vivo'],
   [/^\/associado$/, renderMember, 'Área do associado'],
   [/^\/planejar$/, renderPlanning, 'Planeje a sua despedida'],
+  [/^\/pet$/, renderPet, 'Despedida de pets'],
+  [/^\/precos$/, renderPrices, 'Tabela de preços'],
+  [/^\/acompanhar$/, renderTrack, 'Acompanhe o atendimento'],
 ];
 
 const main = document.getElementById('app');

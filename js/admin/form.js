@@ -86,7 +86,7 @@ function buildControl(key, def, values, ctx) {
       return galleryControl(values, key, def.max);
     case 'refList': {
       values[key] = [...(current ?? [])];
-      const options = ctx.data[def.collection].filter((r) => !def.kind || r.kind === def.kind);
+      const options = ctx.data[def.collection].filter((r) => !def.kind || [def.kind].flat().includes(r.kind));
       return h('div', { class: 'stack' }, options.map((r) => h('label', { class: 'toggle' },
         h('input', { type: 'checkbox', checked: values[key].includes(r.id), onchange: (e) => {
           values[key] = e.target.checked ? [...values[key], r.id] : values[key].filter((id) => id !== r.id);

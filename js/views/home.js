@@ -20,6 +20,8 @@ const SERVICES = [
   { img: '/img/vela.jpg', title: 'Cremação', text: 'Cerimônia de despedida e entrega das cinzas.', href: '/funeral' },
   { img: '/img/capela.jpg', title: 'Transmissão ao vivo', text: 'Para quem está longe acompanhar a cerimônia.', href: '/transmissao' },
   { img: '/img/coroa.jpg', title: 'Coroas de flores', text: 'Com a faixa escrita e entrega na sala certa.', href: '/flores' },
+  { img: '/img/pet.jpg', title: 'Despedida de pets', text: 'Cremação individual, com as cinzas de volta para você.', href: '/pet' },
+  { img: '/img/maos.jpg', title: 'Planejar em vida', text: 'Seus desejos por escrito e o funeral já pago.', href: '/planejar' },
   { img: '/img/jardim.jpg', title: 'Apoio no luto', text: 'Conversa com psicólogo e ajuda com a papelada.', href: '/apoio' },
 ];
 

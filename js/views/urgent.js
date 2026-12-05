@@ -136,6 +136,8 @@ export function renderUrgent({ site }) {
           form.replaceChildren(
             h('h2', null, 'Chamado recebido'),
             h('p', { class: 'lead' }, result.notice),
+            h('p', null, `Protocolo ${result.id.toUpperCase()}.`),
+            h('a', { class: 'link-action', href: `/acompanhar?protocolo=${result.id.toUpperCase()}` }, 'Acompanhar as etapas'),
             h('a', { class: 'link-action', href: '/apoio' }, 'O que resolver nas próximas semanas'));
         } catch (err) {
           status.show(err.message, true);

@@ -58,6 +58,7 @@ function route(url, method, body) {
   }
   if (method === 'POST' && pathname === '/api/messages') return service.createMessage(body);
   if (method === 'POST' && pathname === '/api/requests') return service.createRequest(body);
+  if (method === 'POST' && pathname === '/api/track') return service.trackRequest(body?.protocol, body?.phoneEnd);
   if (method === 'POST' && pathname === '/api/members') return service.memberLookup(body?.cpf, body?.birthDate);
   if (method === 'POST' && (match = /^\/api\/streams\/([a-z0-9]+)$/.exec(pathname))) return service.unlockStream(match[1], body?.password);
 
@@ -80,6 +81,7 @@ function route(url, method, body) {
     return { url: body.dataUrl };
   }
   if ((match = /^\/api\/admin\/(messages|requests)\/([a-z0-9]+)$/.exec(pathname)) && method === 'PATCH') {
+    if (match[1] === 'requests' && body?.stage !== undefined) return service.setStage(match[2], body.stage);
     return service.setStatus(match[1], match[2], body?.status);
   }
   match = /^\/api\/admin\/([a-z]+)(?:\/([a-z0-9]+))?$/.exec(pathname);

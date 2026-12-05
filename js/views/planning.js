@@ -1,7 +1,15 @@
 import { field, h, input } from '../ui.js';
+import { formatMoney } from '../shared/format.js';
+import { leadForm } from './lead-form.js';
 import { whatsappUrl } from '../shared/tribute.js';
 
 const STORAGE_KEY = 'serena-desejos';
+
+// Titles only, as ideas: songs and readings families in Brazil often choose.
+const IDEAS = [
+  ['Músicas', ['Segura na mão de Deus', 'Tocando em frente (Almir Sater)', 'Como é grande o meu amor por você (Roberto Carlos)', 'O que é, o que é? (Gonzaguinha)', 'Ave Maria (Schubert)', 'Amigos para sempre']],
+  ['Leituras', ['Salmo 23, "O Senhor é o meu pastor"', 'Eclesiastes 3, "Tudo tem o seu tempo"', '1 Coríntios 13, sobre o amor', 'Um poema ou carta escrita pela família']],
+];
 
 const CHOICES = [
   ['destino', 'Depois da despedida', ['Sepultamento', 'Cremação', 'A família decide']],
@@ -36,7 +44,7 @@ function store(values) {
   }
 }
 
-export function renderPlanning() {
+export function renderPlanning({ site }) {
   const values = load();
   const summary = h('ol', { class: 'wishes' });
   const doc = h('div', { class: 'well stack print-target' },
@@ -73,7 +81,11 @@ export function renderPlanning() {
         h('p', { class: 'lead muted' }, 'Deixe escrito o que você quer, para a família não ter que adivinhar num dia difícil. Leva cinco minutos.'))),
     h('section', { class: 'container section section--rule' },
       h('div', { class: 'builder' },
-        h('div', { class: 'stack-lg' }, choiceFields, textFields),
+        h('div', { class: 'stack-lg' }, choiceFields, textFields,
+          h('details', null,
+            h('summary', { class: 'link-action' }, 'Ideias de músicas e leituras'),
+            h('div', { class: 'split' }, IDEAS.map(([title, items]) => h('div', { class: 'stack' },
+              h('h3', null, title), h('ul', { class: 'small' }, items.map((t) => h('li', null, t)))))))),
         h('aside', { class: 'stack' },
           doc,
           h('div', { class: 'actions' },
@@ -83,7 +95,27 @@ export function renderPlanning() {
           h('div', { class: 'callout' },
             h('strong', null, 'Quer deixar também pago?'),
             h('p', null, 'Com um plano, a família não decide nada na pressa nem paga de uma vez.'),
-            h('a', { class: 'link-action', href: '/planos' }, 'Simular um plano'))))));
+            h('a', { class: 'link-action', href: '/planos' }, 'Simular um plano'))))),
+    prepaid(site));
+}
+
+// Pay the whole funeral now, as UK and US funeral homes sell it: today's price kept, in instalments.
+function prepaid(site) {
+  const packages = site.catalog.filter((i) => i.kind === 'package');
+  if (!packages.length) return null;
+  return h('section', { class: 'band section' },
+    h('div', { class: 'container stack-lg' },
+      h('div', { class: 'section-head' },
+        h('h2', null, 'Deixe o funeral pago em vida'),
+        h('p', null, 'Escolha o funeral agora, pague em até 12 vezes e o preço de hoje fica garantido. A família não paga nada depois.')),
+      h('div', { class: 'packages' }, packages.map((p) => h('article', { class: `package${p.featured ? ' package--featured' : ''}` },
+        h('h3', null, p.name),
+        h('p', { class: 'package__price' }, formatMoney(p.priceCents)),
+        h('p', { class: 'small' }, `ou 12 vezes de ${formatMoney(Math.ceil(p.priceCents / 12))}`),
+        h('p', { class: 'small' }, p.summary),
+        h('details', null,
+          h('summary', { class: 'link-action' }, 'Quero este'),
+          leadForm(() => ({ type: 'quote', catalogVersion: site.catalogVersion, packageId: p.id, addons: {}, prepaid: true }), 'Pedir contato')))))));
 }
 
 export function printTarget(node) {

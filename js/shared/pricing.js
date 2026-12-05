@@ -28,14 +28,15 @@ export function simulatePlan(plan, { holderAge, dependents = 0 }) {
 }
 
 export const isIncluded = (pkg, addonId) => Boolean(pkg?.includedAddonIds?.includes(addonId));
+export const isExcluded = (pkg, addonId) => Boolean(pkg?.excludedAddonIds?.includes(addonId));
 
 const lineFor = (item, qty) => ({ id: item.id, name: item.name, unit: item.unit, qty, unitCents: item.priceCents, totalCents: item.priceCents * qty });
 
 // Rebuilt on the server from catalog ids so a tampered total from the browser is never trusted.
-export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }) {
+export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }, { packageKind = 'package', addonKind = 'addon' } = {}) {
   const active = new Map(catalog.filter((i) => i.active).map((i) => [i.id, i]));
   const base = active.get(packageId);
-  if (!base || base.kind !== 'package') throw new Error('Escolha um dos funerais');
+  if (!base || base.kind !== packageKind) throw new Error(packageKind === 'package' ? 'Escolha um dos funerais' : 'Escolha uma das opções');
 
   const lines = [lineFor(base, 1)];
   // One item per group (e.g. a single stream option), counting what the package already includes.
@@ -43,8 +44,9 @@ export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }) 
   const groups = new Map((base.includedAddonIds ?? []).map((id) => all.get(id)).filter((i) => i?.group).map((i) => [i.group, i.name]));
   for (const [id, rawQty] of Object.entries(addons)) {
     const item = active.get(id);
-    if (!item || item.kind !== 'addon') throw new Error('Item do orçamento indisponível');
-    if (isIncluded(base, id)) throw new Error(`${item.name} já está incluso no funeral ${base.name}`);
+    if (!item || item.kind !== addonKind) throw new Error('Item do orçamento indisponível');
+    if (isIncluded(base, id)) throw new Error(`${item.name} já está incluso em ${base.name}`);
+    if (isExcluded(base, id)) throw new Error(`${item.name} não combina com ${base.name}`);
     if (item.group && groups.has(item.group)) throw new Error(`Escolha só uma opção: ${groups.get(item.group)} ou ${item.name}`);
     if (item.group) groups.set(item.group, item.name);
     const qty = item.unit === 'km' ? Number(distanceKm) : Number(rawQty);
@@ -57,7 +59,8 @@ export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }) 
   return { lines, totalCents: lines.reduce((sum, l) => sum + l.totalCents, 0) };
 }
 
-export const ORDERABLE_KINDS = ['flowers', 'care', 'tribute', 'support'];
+export const ORDERABLE_KINDS = ['flowers', 'care', 'tribute', 'support', 'petplan'];
+export const PET_KINDS = { packageKind: 'petpackage', addonKind: 'petaddon' };
 export const MAX_SPLIT_PEOPLE = 12;
 
 export function orderTotal(catalog, itemId, qty) {

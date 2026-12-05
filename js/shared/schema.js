@@ -12,6 +12,9 @@ export const CATALOG_KINDS = {
   care: 'Cuidado do jazigo',
   tribute: 'Homenagem online',
   support: 'Apoio depois da despedida',
+  petpackage: 'Pet: cremação',
+  petaddon: 'Pet: item da despedida',
+  petplan: 'Pet: plano',
 };
 
 export const PRICE_UNITS = { once: 'por serviço', month: 'por mês', year: 'por ano', km: 'por km' };
@@ -114,7 +117,8 @@ export const SCHEMAS = {
       maxDependents: { label: 'Máximo de dependentes (só planos)', type: 'number', min: 0, max: 20 },
       waitingDays: { label: 'Carência em dias (só planos)', type: 'number', min: 0, max: 365 },
       group: { label: 'Grupo de escolha única (itens do mesmo grupo não vão juntos, ex.: transmissão)', type: 'text', max: 30 },
-      includedAddonIds: { label: 'Itens já inclusos (só funerais)', type: 'refList', collection: 'catalog', kind: 'addon', max: 30 },
+      includedAddonIds: { label: 'Itens já inclusos (funerais e cremação pet)', type: 'refList', collection: 'catalog', kind: ['addon', 'petaddon'], max: 30 },
+      excludedAddonIds: { label: 'Itens que não combinam com esta opção (ex.: pingente na cremação coletiva)', type: 'refList', collection: 'catalog', kind: ['addon', 'petaddon'], max: 30 },
       photo: { label: 'Foto', type: 'image' },
       featured: { label: 'Destaque', type: 'bool' },
       active: { label: 'À venda', type: 'bool' },

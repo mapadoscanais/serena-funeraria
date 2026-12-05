@@ -1,8 +1,8 @@
 import { SCHEMAS, validateRecord } from './schema.js';
-import { buildQuote, simulatePlan, orderTotal } from './pricing.js';
+import { buildQuote, simulatePlan, orderTotal, PET_KINDS } from './pricing.js';
 import { publicMessages, candleCount, ceremonyIcs } from './tribute.js';
 import { brasiliaDay, brasiliaToIso, cleanText, shortId } from './format.js';
-import { URGENT_PLACES, phoneE164 } from './labels.js';
+import { URGENT_PLACES, phoneE164, stagesFor, TRACKED_TYPES } from './labels.js';
 import { embedFor, publicCeremony, streamState } from './stream.js';
 import { memberView, onlyDigits } from './members.js';
 
@@ -14,7 +14,7 @@ export class ServiceError extends Error {
 }
 
 const OFFER_KINDS = ['flowers', 'care', 'tribute'];
-const PRICED_TYPES = new Set(['quote', 'plan', 'order']);
+const PRICED_TYPES = new Set(['quote', 'petquote', 'plan', 'order']);
 const REQUEST_STATUSES = { messages: ['pending', 'approved', 'rejected'], requests: ['new', 'contacted', 'closed', 'canceled'] };
 
 // Business rules shared by the Node server and the in-browser demo, so both behave the same.
@@ -191,7 +191,9 @@ export function createService({ data, save, site, allowDataImages = false, clock
           notes: cleanText(body.notes, 500),
         };
       case 'quote':
-        return buildQuote(data.catalog, body);
+        return { ...buildQuote(data.catalog, body), prepaid: body.prepaid === true };
+      case 'petquote':
+        return buildQuote(data.catalog, body, PET_KINDS);
       case 'plan':
         return planDetails(body);
       case 'order':
@@ -218,6 +220,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
     const { referredBy, ...publicDetails } = details;
     return {
       id: request.id,
+      type,
       details: publicDetails,
       referralUrl: type === 'plan' ? `${site.publicUrl}/planos?indicacao=${request.id}` : null,
       notice: type === 'urgent'
@@ -274,6 +277,27 @@ export function createService({ data, save, site, allowDataImages = false, clock
     return { ok: true };
   }
 
+  // Callers must rate-limit. The last four phone digits stop a guessed protocol from showing anything.
+  function trackRequest(protocol, phoneEnd) {
+    const request = data.requests.find((r) => r.id === String(protocol ?? '').trim().toLowerCase());
+    const digits = String(phoneEnd ?? '').replace(/\D/g, '');
+    if (!request || !TRACKED_TYPES.includes(request.type) || digits.length !== 4 || !request.phone.endsWith(digits)) {
+      throw new ServiceError(404, 'Não encontramos um atendimento com esse protocolo e telefone.');
+    }
+    return { protocol: request.id.toUpperCase(), type: request.type, stages: stagesFor(request), stage: request.stage ?? 0, canceled: request.status === 'canceled', updatedAt: request.stageAt ?? request.createdAt };
+  }
+
+  function setStage(id, stage) {
+    const request = find('requests', id);
+    if (!request || !TRACKED_TYPES.includes(request.type)) throw new ServiceError(404, 'Não encontrado');
+    const n = Number(stage);
+    if (!Number.isInteger(n) || n < 0 || n >= stagesFor(request).length) throw new ServiceError(400, 'Etapa inválida');
+    request.stage = n;
+    request.stageAt = nowIso();
+    save();
+    return request;
+  }
+
   function setStatus(collection, id, status) {
     const allowed = REQUEST_STATUSES[collection];
     const record = allowed && find(collection, id);
@@ -292,6 +316,8 @@ export function createService({ data, save, site, allowDataImages = false, clock
     cemeteryDetails,
     unlockStream,
     memberLookup,
+    trackRequest,
+    setStage,
     ceremonyFile,
     createMessage,
     createRequest,

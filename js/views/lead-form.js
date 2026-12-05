@@ -69,6 +69,7 @@ function proposal(result, splittable) {
   return h('div', { class: 'stack', role: 'status' },
     h('p', { class: 'notice' }, result.notice),
     h('p', { class: 'small' }, `Protocolo ${result.id.toUpperCase()}. Valor válido até ${validUntil}.`),
+    ['quote', 'petquote'].includes(result.type) ? h('a', { class: 'link-action', href: `/acompanhar?protocolo=${result.id.toUpperCase()}` }, 'Acompanhar as etapas') : null,
     h('a', { class: 'link-action', href: whatsappUrl(proposalText(result, validUntil)), target: '_blank', rel: 'noopener' }, 'Enviar a proposta para a família'),
     canSplit ? splitter(result) : null,
     result.referralUrl ? referral(result) : null);

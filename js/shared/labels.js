@@ -1,4 +1,16 @@
-export const REQUEST_TYPES = { urgent: 'Chamado 24 horas', quote: 'Orçamento de funeral', plan: 'Plano funerário', order: 'Pedido' };
+export const REQUEST_TYPES = { urgent: 'Chamado 24 horas', quote: 'Orçamento de funeral', petquote: 'Despedida de pet', plan: 'Plano funerário', order: 'Pedido' };
+
+// What the family sees when following a request by its protocol.
+export const STAGES = {
+  pet: ['Pedido recebido', 'Pet buscado, com a plaqueta numerada', 'Cremação feita', 'Cinzas prontas', 'Entregue à família'],
+  petShared: ['Pedido recebido', 'Pet buscado', 'Cremação feita', 'Certificado entregue'],
+  funeral: ['Chamado recebido', 'Equipe a caminho', 'Sob os nossos cuidados', 'Cerimônia marcada', 'Atendimento concluído'],
+  direct: ['Chamado recebido', 'Equipe a caminho', 'Sob os nossos cuidados', 'Cremação feita', 'Cinzas entregues'],
+};
+// Options with no ceremony or no ashes back get their own steps.
+const STAGE_BY_PACKAGE = { pk0: 'direct', pp1: 'petShared' };
+export const stagesFor = (request) => STAGES[STAGE_BY_PACKAGE[request.details?.lines?.[0]?.id] ?? (request.type === 'petquote' ? 'pet' : 'funeral')];
+export const TRACKED_TYPES = ['urgent', 'quote', 'petquote'];
 export const REQUEST_STATUS = { new: 'Novo', contacted: 'Em contato', closed: 'Fechado', canceled: 'Cancelado' };
 export const MESSAGE_STATUS = { pending: 'Aguardando', approved: 'Aprovada', rejected: 'Recusada' };
 export const URGENT_PLACES = { hospital: 'No hospital', home: 'Em casa', other: 'Em outro lugar' };

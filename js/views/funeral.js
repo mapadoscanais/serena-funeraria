@@ -1,15 +1,30 @@
 import { h, input } from '../ui.js';
 import { formatMoney } from '../shared/format.js';
-import { buildQuote, isIncluded, MAX_TRANSFER_KM } from '../shared/pricing.js';
+import { buildQuote, isExcluded, isIncluded, MAX_TRANSFER_KM, PET_KINDS } from '../shared/pricing.js';
 import { PRICE_UNITS } from '../shared/schema.js';
 import { leadForm } from './lead-form.js';
 
 export function renderFuneral({ site, query }) {
-  const packages = site.catalog.filter((i) => i.kind === 'package');
-  const addons = site.catalog.filter((i) => i.kind === 'addon');
-  if (!packages.length) return h('section', { class: 'container section' }, h('h1', null, 'Orçamento em breve'));
+  const builder = quoteBuilder(site, query.get('pacote'));
+  if (!builder) return h('section', { class: 'container section' }, h('h1', null, 'Orçamento em breve'));
 
-  const state = { packageId: (packages.find((p) => p.id === query.get('pacote')) ?? packages.find((p) => p.featured) ?? packages[0]).id, addons: {}, distanceKm: 0 };
+  return h('div', null,
+    h('section', { class: 'container section stack-lg' },
+      h('div', { class: 'section-head' },
+        h('h1', null, 'Monte o funeral e veja o preço'),
+        h('p', null, 'O valor é fechado: nada é cobrado sem a sua aprovação.')),
+      builder.choices),
+    h('section', { class: 'container section section--rule' }, builder.builder));
+}
+
+// The same closed-price builder serves funerals and pet farewells; only the catalog kinds change.
+export function quoteBuilder(site, wantedId, { pet = false } = {}) {
+  const kinds = pet ? PET_KINDS : { packageKind: 'package', addonKind: 'addon' };
+  const packages = site.catalog.filter((i) => i.kind === kinds.packageKind);
+  const addons = site.catalog.filter((i) => i.kind === kinds.addonKind);
+  if (!packages.length) return null;
+
+  const state = { packageId: (packages.find((p) => p.id === wantedId) ?? packages.find((p) => p.featured) ?? packages[0]).id, addons: {}, distanceKm: 0 };
   const lines = h('ul', { class: 'ruled' });
   const total = h('strong', { 'aria-live': 'polite' });
   const error = h('p', { class: 'small', role: 'alert' });
@@ -17,7 +32,7 @@ export function renderFuneral({ site, query }) {
   function refresh() {
     syncIncluded();
     try {
-      const quote = buildQuote(site.catalog, state);
+      const quote = buildQuote(site.catalog, state, kinds);
       lines.replaceChildren(...quote.lines.map((line) => h('li', null,
         h('span', null, line.unit === 'km' ? `${line.name}, ${line.qty} km` : line.name),
         h('span', { class: 'num' }, formatMoney(line.totalCents)))));
@@ -28,12 +43,13 @@ export function renderFuneral({ site, query }) {
     }
   }
 
-  const packageChoices = h('div', { class: 'choices choices--3', role: 'radiogroup', 'aria-label': 'Funeral' }, packages.map((p) =>
+  const packageChoices = h('div', { class: 'choices choices--3', role: 'radiogroup', 'aria-label': pet ? 'Cremação' : 'Funeral' }, packages.map((p) =>
     h('label', { class: 'choice' },
       h('input', { type: 'radio', name: 'package', value: p.id, checked: p.id === state.packageId, onchange: () => { state.packageId = p.id; refresh(); } }),
       h('span', { class: 'choice__box stack' },
         p.featured ? h('span', { class: 'tag' }, 'O mais escolhido') : null,
         h('h3', null, p.name),
+        pet && p.summary ? h('span', { class: 'small' }, p.summary) : null,
         h('span', { class: 'package__price' }, formatMoney(p.priceCents)),
         h('ul', { class: 'small' }, (p.includes || '').split('\n').filter(Boolean).map((line) => h('li', null, line)))))));
 
@@ -43,10 +59,11 @@ export function renderFuneral({ site, query }) {
     const includedGroups = new Map((base.includedAddonIds ?? []).map((id) => site.catalog.find((i) => i.id === id) ?? addons.find((a) => a.id === id)).filter((a) => a?.group).map((a) => [a.group, a.name]));
     for (const [id, row] of addonRows) {
       const included = isIncluded(base, id);
+      const excluded = isExcluded(base, id);
       const groupTaken = !included && includedGroups.get(row.group);
-      row.checkbox.disabled = included || Boolean(groupTaken);
-      row.note.textContent = included ? `Já incluso no ${base.name}` : groupTaken ? `O ${base.name} já inclui ${groupTaken}` : '';
-      if ((included || groupTaken) && row.checkbox.checked) {
+      row.checkbox.disabled = included || excluded || Boolean(groupTaken);
+      row.note.textContent = included ? `Já incluso em ${base.name}` : excluded ? `Não combina com ${base.name}` : groupTaken ? `${base.name} já inclui ${groupTaken}` : '';
+      if ((included || excluded || groupTaken) && row.checkbox.checked) {
         row.checkbox.checked = false;
         delete state.addons[id];
       }
@@ -85,19 +102,15 @@ export function renderFuneral({ site, query }) {
 
   refresh();
 
-  return h('div', null,
-    h('section', { class: 'container section stack-lg' },
-      h('div', { class: 'section-head' },
-        h('h1', null, 'Monte o funeral e veja o preço'),
-        h('p', null, 'O valor é fechado: nada é cobrado sem a sua aprovação.')),
-      packageChoices),
-    h('section', { class: 'container section section--rule' },
-      h('div', { class: 'builder' },
-        h('div', { class: 'stack-lg' }, h('h2', null, 'Acrescente o que a família quiser'), extras),
+  return {
+    choices: packageChoices,
+    builder: h('div', { class: 'builder' },
+        h('div', { class: 'stack-lg' }, h('h2', null, pet ? 'Lembranças e cuidados' : 'Acrescente o que a família quiser'), extras),
         h('aside', { class: 'well summary' },
           h('h3', null, 'Seu orçamento'),
           lines,
           h('div', { class: 'summary__total' }, h('span', null, 'Total'), total),
           error,
-          h('div', { class: 'summary__form' }, leadForm(() => ({ type: 'quote', catalogVersion: site.catalogVersion, ...state }), 'Pedir este orçamento', { splittable: true }))))));
+          h('div', { class: 'summary__form' }, leadForm(() => ({ type: pet ? 'petquote' : 'quote', catalogVersion: site.catalogVersion, ...state }), 'Pedir este orçamento', { splittable: !pet })))),
+  };
 }

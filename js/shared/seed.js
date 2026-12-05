@@ -71,6 +71,8 @@ export function seedData(now = Date.now()) {
         'Tudo do Individual para cada pessoa\nTranslado em até 200 km\nTanatopraxia\nHomenagem online por um ano'),
       plan('pl3', 'Família ampliada', 'Inclui pais e sogros.', 8990, 1200, 10, 120, false,
         'Tudo do Família\nCremação ou sepultamento à escolha\nTranslado nacional\nApoio com cartório e INSS'),
+      { ...item('pk0', 'package', 'Cremação direta', 'Sem velório e sem cerimônia, pelo menor preço.', 249000, 'once', false,
+        'Busca em até 30 km\nCremação sem velório e sem cerimônia\nUrna simples para as cinzas\nCertidão de óbito resolvida pela equipe\nCinzas entregues em casa ou retiradas na funerária'), includedAddonIds: ['ad1', 'ad9'] },
       item('pk1', 'package', 'Essencial', 'O necessário, com dignidade.', 289000, 'once', false,
         'Urna padrão\nPreparação do corpo\nVelório de até 12 horas\nRemoção em até 30 km\nOrientação da documentação'),
       { ...item('pk2', 'package', 'Tradicional', 'O mais escolhido pelas famílias.', 549000, 'once', true,
@@ -86,11 +88,31 @@ export function seedData(now = Date.now()) {
         'Duas câmeras e microfone na fala\nOperador da equipe no local\nSenha para assistir, se a família quiser\nInternet de reserva por 4G\nGravação disponível por 30 dias\nPausa da câmera nos momentos íntimos'), group: 'stream' },
       item('ad8', 'addon', 'Vídeo da cerimônia editado', 'Entregue em até três dias, para guardar.', 29000, 'once', false,
         'Cortes dos melhores momentos\nLink para baixar em alta qualidade\nCópia num pendrive com caixa'),
+      item('ad9', 'addon', 'Entrega das cinzas em casa', 'Levamos a urna até a família, em até 50 km.', 12000, 'once'),
       item('ad5', 'addon', 'Tanatopraxia', 'Conservação para velórios longos ou translado.', 89000, 'once'),
       item('ad6', 'addon', 'Cerimonialista', 'Conduz a despedida do começo ao fim.', 69000, 'once'),
       item('fl1', 'flowers', 'Coroa Serenidade', 'Flores brancas e folhagem, faixa inclusa.', 32000, 'once', true, '', '/img/coroa.jpg'),
       item('fl2', 'flowers', 'Coroa Saudade', 'Rosas, lírios e crisântemos.', 48000, 'once', false, '', '/img/flores-mesa.jpg'),
       item('fl3', 'flowers', 'Arranjo de mesa', 'Para o velório ou para a casa da família.', 18000, 'once', false, '', '/img/sala-velorio.jpg'),
+      { ...item('pp1', 'petpackage', 'Cremação coletiva', 'Qualquer porte. As cinzas não voltam.', 29000, 'once', false,
+        'Busca em casa ou na clínica, em até 30 km\nCremação junto com outros animais\nCertificado com o nome do pet\nAs cinzas vão para um jardim de memória'), excludedAddonIds: ['pa2', 'pa5', 'pa6', 'pa9'] },
+      { ...item('pp2', 'petpackage', 'Individual, até 15 kg', 'Gatos e cães pequenos. As cinzas voltam para você.', 69000, 'once', true,
+        'Busca em casa ou na clínica, em até 30 km\nCremação só do seu pet\nPlaqueta numerada do começo ao fim\nFotos e aviso em cada etapa\nUrna simples e certificado\nCinzas prontas em até 5 dias úteis'), includedAddonIds: [] },
+      { ...item('pp3', 'petpackage', 'Individual, de 15 a 45 kg', 'Cães médios e grandes. As cinzas voltam para você.', 89000, 'once', false,
+        'Tudo da cremação até 15 kg\nEquipe de dois na remoção'), includedAddonIds: [] },
+      { ...item('pp4', 'petpackage', 'Individual, acima de 45 kg', 'Cães gigantes. Animais de grande porte, sob consulta.', 129000, 'once', false,
+        'Tudo da cremação até 45 kg\nVeículo próprio para porte grande'), includedAddonIds: [] },
+      item('pa1', 'petaddon', 'Despedida na sala pet', '30 minutos para a família se despedir, antes da cremação.', 19000, 'once'),
+      item('pa2', 'petaddon', 'Acompanhar a cremação', 'Presencial ou por vídeo ao vivo, para ter certeza.', 15000, 'once'),
+      item('pa3', 'petaddon', 'Patinha em argila', 'Molde da patinha feito com cuidado antes da cremação.', 12000, 'once'),
+      item('pa4', 'petaddon', 'Mecha de pelo', 'Guardada num frasquinho de vidro.', 6000, 'once'),
+      item('pa5', 'petaddon', 'Urna de madeira com foto', 'No lugar da urna simples.', 26000, 'once'),
+      item('pa6', 'petaddon', 'Pingente com cinzas', 'Prata, com um pouco das cinzas e o nome gravado.', 29000, 'once'),
+      item('pa7', 'petaddon', 'Pedra de jardim gravada', 'Com o nome e as datas, para o quintal ou um vaso.', 18000, 'once'),
+      item('pa8', 'petaddon', 'Busca fora do horário comercial', 'À noite, fim de semana e feriado.', 15000, 'once'),
+      item('pa9', 'petaddon', 'Entrega das cinzas em casa', 'Em até 30 km.', 8000, 'once'),
+      item('pl4', 'petplan', 'Plano Pet', 'Cremação individual paga em mensalidades, para um pet.', 2490, 'month', false,
+        'Cremação individual até 45 kg, com busca\nUrna simples e certificado\nPatinha em argila\nCarência de 90 dias\nCada pet a mais custa outra mensalidade'),
       item('cr1', 'care', 'Cuidado do jazigo', 'Limpeza todo mês, flores frescas e foto pelo WhatsApp.', 8900, 'month', false,
         'Limpeza da lápide uma vez por mês\nFlores naturais da estação\nFoto do túmulo pelo WhatsApp depois de cada visita\nFlores extras em datas que a família marcar'),
       item('tr1', 'tribute', 'Homenagem completa', 'Galeria com até 30 fotos na página, renovada por ano.', 14900, 'year', false,
@@ -125,7 +147,7 @@ export function seedData(now = Date.now()) {
 }
 
 function item(id, kind, name, summary, priceCents, unit, featured = false, includes = '', photo = null) {
-  return { id, kind, name, summary, includes, priceCents, unit, group: '', dependentCents: null, maxDependents: null, waitingDays: null, includedAddonIds: [], photo, featured, active: true };
+  return { id, kind, name, summary, includes, priceCents, unit, group: '', dependentCents: null, maxDependents: null, waitingDays: null, includedAddonIds: [], excludedAddonIds: [], photo, featured, active: true };
 }
 
 function plan(id, name, summary, priceCents, dependentCents, maxDependents, waitingDays, featured, includes) {
