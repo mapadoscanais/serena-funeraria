@@ -3,7 +3,7 @@ import { seedData } from '../shared/seed.js';
 import { parseImageDataUrl } from '../shared/schema.js';
 import { BASE } from '../ui.js';
 
-const STORAGE_KEY = 'funeraria-demo-v3';
+const STORAGE_KEY = 'funeraria-demo-v4';
 const ADMIN_KEY = 'funeraria-demo-admin';
 const DEMO_PASSWORD = 'demo';
 // Browser storage holds about 5 MB, so demo uploads stay small.

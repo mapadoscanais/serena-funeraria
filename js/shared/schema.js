@@ -66,6 +66,7 @@ export const SCHEMAS = {
       lng: { label: 'Longitude', type: 'lng', required: true },
       accuracyM: { label: 'Precisão da marcação em metros', type: 'number', min: 0, max: 5000 },
       careUntil: { label: 'Manutenção paga até', type: 'date' },
+      forSaleCents: { label: 'À venda por (R$, deixe vazio se não estiver à venda)', type: 'money' },
     },
   },
   sections: {

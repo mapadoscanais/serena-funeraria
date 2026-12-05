@@ -107,7 +107,12 @@ export function createService({ data, save, site, allowDataImages = false, clock
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    return { cemetery, sections, buried };
+    const occupied = new Set(data.deceased.map((p) => p.graveId));
+    const forSale = [...graves.values()].filter((g) => g.forSaleCents && !occupied.has(g.id)).map((g) => ({
+      id: g.id, lat: g.lat, lng: g.lng, priceCents: g.forSaleCents,
+      place: [sections.find((s) => s.id === g.sectionId)?.name, g.street, `número ${g.number}`].filter(Boolean).join(', '),
+    }));
+    return { cemetery, sections, buried, forSale };
   }
 
   // Callers must rate-limit: this is the only check between a guess and the stream.

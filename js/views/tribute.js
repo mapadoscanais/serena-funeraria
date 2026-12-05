@@ -251,19 +251,20 @@ function offerAction(offer, deceasedId, catalogVersion) {
 }
 
 function offerRow(offer, deceasedId, catalogVersion) {
-  return h('li', null, h('div', { class: 'stack' },
+  return h('li', { class: 'offer' },
     h('h3', null, offer.name),
-    h('p', { class: 'small' }, `${offer.summary} ${offerPrice(offer)}`),
+    h('p', { class: 'offer__price' }, offerPrice(offer)),
+    h('p', { class: 'small' }, offer.summary),
     offer.includes ? h('details', null, h('summary', { class: 'link-action' }, 'O que inclui'),
       h('ul', { class: 'small' }, offer.includes.split('\n').filter(Boolean).map((line) => h('li', null, line)))) : null,
-    offerAction(offer, deceasedId, catalogVersion)));
+    offerAction(offer, deceasedId, catalogVersion));
 }
 
 function offers(data, catalogVersion) {
   return h('section', { class: 'band section' },
     h('div', { class: 'container stack' },
       h('h2', null, 'Homenagear e cuidar'),
-      h('ul', { class: 'ruled' },
+      h('ul', { class: 'offers' },
         flowersRow(data.offers.filter((o) => o.kind === 'flowers'), data.deceased.id),
         data.offers.filter((o) => o.kind !== 'flowers').map((offer) => offerRow(offer, data.deceased.id, catalogVersion)))));
 }
@@ -271,8 +272,9 @@ function offers(data, catalogVersion) {
 function flowersRow(flowers, deceasedId) {
   if (!flowers.length) return null;
   const cheapest = Math.min(...flowers.map((f) => f.priceCents));
-  return h('li', null, h('div', { class: 'stack' },
+  return h('li', { class: 'offer' },
     h('h3', null, 'Coroas e flores'),
-    h('p', { class: 'small' }, `Entregues no velório, com faixa. A partir de ${formatMoney(cheapest)}`),
-    h('a', { class: 'link-action', href: `/flores?para=${deceasedId}` }, 'Escolher a coroa')));
+    h('p', { class: 'offer__price' }, `A partir de ${formatMoney(cheapest)}`),
+    h('p', { class: 'small' }, 'Entregues no velório, com a faixa escrita.'),
+    h('a', { class: 'link-action', href: `/flores?para=${deceasedId}` }, 'Escolher a coroa'));
 }

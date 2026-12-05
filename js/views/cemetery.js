@@ -1,6 +1,8 @@
 import { api, h } from '../ui.js';
 import { icon } from '../icons.js';
 import { googleMapsUrl, wazeUrl } from '../shared/geo.js';
+import { formatMoney } from '../shared/format.js';
+import { whatsappUrl } from '../shared/tribute.js';
 import { POI_KINDS } from '../shared/schema.js';
 import { satelliteMap, drawSections, drawOverlay, drawOutline, drawPaths, drawPois, graveIcon, declutter, mapShell, POI_GLYPH } from '../maps.js';
 
@@ -8,12 +10,12 @@ const yearOf = (date) => (date ? date.slice(0, 4) : '');
 const years = (p) => [yearOf(p.birthDate), yearOf(p.deathDate)].filter(Boolean).join(' – ');
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
-export async function renderCemetery({ params: [id] }) {
-  const { cemetery, sections, buried } = await api(`/api/cemeteries/${id}`);
+export async function renderCemetery({ site, params: [id] }) {
+  const { cemetery, sections, buried, forSale = [] } = await api(`/api/cemeteries/${id}`);
   document.title = cemetery.name;
   const pois = cemetery.pois ?? [];
   const gates = pois.filter((p) => p.kind === 'gate');
-  const layers = { sections: [], pois: [], graves: [] };
+  const layers = { sections: [], pois: [], graves: [], sale: [] };
   let map;
   let fitAll = () => {};
   const frame = mapShell({ onRecenter: () => { frame.hide(); fitAll(); } });
@@ -25,6 +27,13 @@ export async function renderCemetery({ params: [id] }) {
     h('div', { class: 'map-card__actions' },
       h('a', { class: 'btn', href: `/jazigo/${p.graveId}` }, icon('walk', { size: 18 }), 'Ver o caminho'),
       h('a', { class: 'chip', href: `/homenagem/${p.id}` }, 'Homenagem')));
+
+  const saleCard = (g) => frame.show(
+    h('p', { class: 'map-card__eyebrow' }, 'Jazigo à venda'),
+    h('h3', { class: 'map-card__title' }, formatMoney(g.priceCents)),
+    h('p', { class: 'small' }, `${g.place}. Jazigo livre, com escritura em nome da família.`),
+    h('div', { class: 'map-card__actions' },
+      h('a', { class: 'btn', href: whatsappUrl(`Olá, tenho interesse no jazigo à venda: ${cemetery.name}, ${g.place}.`, site.whatsapp), target: '_blank', rel: 'noopener' }, 'Tenho interesse')));
 
   const poiCard = (p) => frame.show(
     h('p', { class: 'map-card__eyebrow' }, POI_KINDS[p.kind] ?? 'Local'),
@@ -96,10 +105,11 @@ export async function renderCemetery({ params: [id] }) {
       frame.shell,
       h('div', { class: 'map-legend' },
         h('div', { class: 'map-legend__group', role: 'group', 'aria-label': 'Mostrar no mapa' },
-          toggle('Quadras', 'sections'), toggle('Serviços', 'pois'), toggle('Túmulos', 'graves')),
+          toggle('Quadras', 'sections'), toggle('Serviços', 'pois'), toggle('Túmulos', 'graves'), forSale.length ? toggle('À venda', 'sale') : null),
         h('ul', { class: 'map-legend__keys' },
           h('li', null, h('span', { class: 'map-chip map-chip--static' }, '1'), 'Número da quadra'),
           h('li', null, h('span', { class: 'pin pin--static' }), 'Túmulo'),
+          forSale.length ? h('li', null, h('span', { class: 'pin pin--sale pin--static' }), 'Jazigo à venda') : null,
           Object.entries(POI_KINDS).filter(([kind]) => pois.some((p) => p.kind === kind)).map(([kind, label]) => h('li', null,
             h('span', { class: `poi poi--${kind} poi--static` }, POI_GLYPH[kind]), label))))),
     h('section', { class: 'section' },
@@ -127,7 +137,8 @@ export async function renderCemetery({ params: [id] }) {
     layers.sections = drawn.flatMap((d) => [d.polygon, d.chip]);
     layers.pois = drawPois(map, pois, { onSelect: poiCard });
     layers.graves = buried.map((p) => L.marker([p.lat, p.lng], { icon: graveIcon(), title: p.name, priority: 5 }).on('click', () => graveCard(p)).addTo(map));
-    declutterRun = declutter(map, [...drawn.map((d) => d.chip), ...layers.pois, ...layers.graves]);
+    layers.sale = forSale.map((g) => L.marker([g.lat, g.lng], { icon: graveIcon('', 'sale'), title: `Jazigo à venda, ${formatMoney(g.priceCents)}`, priority: 4 }).on('click', () => saleCard(g)).addTo(map));
+    declutterRun = declutter(map, [...drawn.map((d) => d.chip), ...layers.pois, ...layers.graves, ...layers.sale]);
     const points = cemetery.outline?.length ? cemetery.outline
       : [...sections.flatMap((s) => s.polygon ?? []), ...pois.map((p) => [p.lat, p.lng]), ...buried.map((p) => [p.lat, p.lng])];
     fitAll = () => { if (points.length) map.flyToBounds(L.latLngBounds(points), { padding: [24, 24], duration: 0.6, maxZoom: 19 }); };

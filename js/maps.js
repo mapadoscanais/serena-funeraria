@@ -46,7 +46,7 @@ export function drawOverlay(map, overlay) {
   return L.imageOverlay(overlay.url, [overlay.sw, overlay.ne], { opacity: overlay.opacity ?? 0.6 }).addTo(map);
 }
 
-export const graveIcon = (label) => divIcon(`<span class="pin"></span>${label ? `<span class="pin__label">${escapeHtml(label)}</span>` : ''}`);
+export const graveIcon = (label, variant = '') => divIcon(`<span class="pin${variant ? ` pin--${variant}` : ''}"></span>${label ? `<span class="pin__label">${escapeHtml(label)}</span>` : ''}`);
 export const youIcon = () => divIcon('<span class="you"></span>');
 export const vertexIcon = () => divIcon('<span class="vertex"></span>');
 export const handleIcon = () => divIcon('<span class="handle"></span>');
@@ -160,12 +160,17 @@ export function mapShell({ onRecenter, centerLabel = 'Ver o cemitério inteiro' 
       }, { passive: true });
     },
     show(...content) {
+      if (!card.contains(document.activeElement)) returnFocus = document.activeElement;
+      this.peek(...content);
+      card.focus({ preventScroll: true });
+    },
+    // Same card without moving focus, for what the page opens on by itself.
+    peek(...content) {
       if (card.hidden) returnFocus = document.activeElement;
       card.replaceChildren(
         h('button', { class: 'map-card__close', type: 'button', 'aria-label': 'Fechar', onclick: closeCard }, icon('close', { size: 18 })),
         ...content);
       card.hidden = false;
-      card.focus({ preventScroll: true });
     },
     hide() { card.hidden = true; },
     setFull,

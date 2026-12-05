@@ -4,6 +4,26 @@ import { SAUDADE_OUTLINE, SAUDADE_PATHS, SAUDADE_SECTIONS, SAUDADE_GRAVES } from
 const GATE = [-22.7279421, -47.6333593];
 const OFFICE = [-22.7282, -47.6336];
 
+// Illustrative plots for sale, a few metres off real paths.
+const SALE_SPOTS = [
+  ['Travessa D', -22.73021, -47.63492, 890000],
+  ['Travessa E', -22.72982, -47.63500, 1250000],
+  ['Travessa G', -22.72900, -47.63424, 690000],
+];
+
+function sectionAt(lat, lng) {
+  const i = SAUDADE_SECTIONS.findIndex((ring) => {
+    let inside = false;
+    for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+      const [ya, xa] = ring[a];
+      const [yb, xb] = ring[b];
+      if ((ya > lat) !== (yb > lat) && lng < ((xb - xa) * (lat - ya)) / (yb - ya) + xa) inside = !inside;
+    }
+    return inside;
+  });
+  return i >= 0 ? `q${i + 1}` : null;
+}
+
 export function seedData(now = Date.now()) {
   const hoursFromNow = (h) => new Date(now + h * 3600e3).toISOString();
   const daysAgo = (d) => new Date(now - d * 86400e3).toISOString().slice(0, 10);
@@ -32,6 +52,9 @@ export function seedData(now = Date.now()) {
     graves: [
       { id: 'jz1', cemeteryId: 'cem1', sectionId: 'q3', street: 'Travessa C', number: '12', lat: g1[0], lng: g1[1], accuracyM: 2, careUntil: '2027-06-30' },
       { id: 'jz2', cemeteryId: 'cem1', sectionId: 'q5', street: 'Travessa F', number: '48', lat: g2[0], lng: g2[1], accuracyM: 3, careUntil: null },
+      ...SALE_SPOTS.map(([street, lat, lng, priceCents], i) => ({
+        id: `jv${i + 1}`, cemeteryId: 'cem1', sectionId: sectionAt(lat, lng), street, number: `${101 + i * 7}`, lat, lng, accuracyM: 3, careUntil: null, forSaleCents: priceCents,
+      })),
       { id: 'jz3', cemeteryId: 'cem1', sectionId: 'q7', street: 'Travessa G', number: '7', lat: g3[0], lng: g3[1], accuracyM: 4, careUntil: null },
     ],
     deceased: [
@@ -92,8 +115,8 @@ export function seedData(now = Date.now()) {
       item('ad5', 'addon', 'Tanatopraxia', 'Conservação para velórios longos ou translado.', 89000, 'once'),
       item('ad6', 'addon', 'Cerimonialista', 'Conduz a despedida do começo ao fim.', 69000, 'once'),
       item('fl1', 'flowers', 'Coroa Serenidade', 'Flores brancas e folhagem, faixa inclusa.', 32000, 'once', true, '', '/img/coroa.jpg'),
-      item('fl2', 'flowers', 'Coroa Saudade', 'Rosas, lírios e crisântemos.', 48000, 'once', false, '', '/img/flores-mesa.jpg'),
-      item('fl3', 'flowers', 'Arranjo de mesa', 'Para o velório ou para a casa da família.', 18000, 'once', false, '', '/img/sala-velorio.jpg'),
+      item('fl2', 'flowers', 'Coroa Saudade', 'Rosas, lírios e crisântemos.', 48000, 'once', false, '', '/img/coroa-saudade.jpg'),
+      item('fl3', 'flowers', 'Arranjo de mesa', 'Para o velório ou para a casa da família.', 18000, 'once', false, '', '/img/arranjo-mesa.jpg'),
       { ...item('pp1', 'petpackage', 'Cremação coletiva', 'Qualquer porte. As cinzas não voltam.', 29000, 'once', false,
         'Busca em casa ou na clínica, em até 30 km\nCremação junto com outros animais\nCertificado com o nome do pet\nAs cinzas vão para um jardim de memória'), excludedAddonIds: ['pa2', 'pa5', 'pa6', 'pa9'] },
       { ...item('pp2', 'petpackage', 'Individual, até 15 kg', 'Gatos e cães pequenos. As cinzas voltam para você.', 69000, 'once', true,

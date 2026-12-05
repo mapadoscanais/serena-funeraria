@@ -13,6 +13,7 @@ import { renderStreaming } from './views/streaming.js';
 import { renderMember } from './views/member.js';
 import { renderPlanning } from './views/planning.js';
 import { renderPet } from './views/pet.js';
+import { renderCemeteries } from './views/cemeteries.js';
 import { renderPrices } from './views/prices.js';
 import { renderTrack } from './views/track.js';
 import { icon } from './icons.js';
@@ -32,6 +33,7 @@ const ROUTES = [
   [/^\/associado$/, renderMember, 'Área do associado'],
   [/^\/planejar$/, renderPlanning, 'Planeje a sua despedida'],
   [/^\/pet$/, renderPet, 'Despedida de pets'],
+  [/^\/cemiterios$/, renderCemeteries, 'Cemitérios do Brasil'],
   [/^\/precos$/, renderPrices, 'Tabela de preços'],
   [/^\/acompanhar$/, renderTrack, 'Acompanhe o atendimento'],
 ];
@@ -96,7 +98,7 @@ function markCurrentLinks(path) {
     const target = stripBase(new URL(link.href).pathname);
     const current = target === path
       || (target === '/falecimentos' && path.startsWith('/homenagem/'))
-      || (target.startsWith('/cemiterio/') && (path.startsWith('/cemiterio/') || path.startsWith('/jazigo/')));
+      || (target === '/cemiterios' && (path.startsWith('/cemiterio/') || path.startsWith('/jazigo/')));
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
