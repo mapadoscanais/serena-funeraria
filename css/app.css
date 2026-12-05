@@ -534,3 +534,32 @@ html.is-locked { overflow: hidden; }
 .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-lg); }
 .chip--light { background: transparent; border-color: var(--color-gold-line); color: var(--color-on-dark); min-height: 52px; padding: 0 var(--space-lg); }
 @media (max-width: 60rem) { .hero__actions .btn { min-height: 48px; padding: 0 var(--space-lg); } }
+
+/* Área do associado, desejos e ajuda à família */
+.member-card { display: grid; gap: var(--space-sm); max-width: 420px; padding: var(--space-xl); border-radius: var(--radius-card); background: var(--color-mocha); color: var(--color-on-dark); box-shadow: var(--shadow-card); }
+.member-card__brand { color: var(--color-gold); font: 600 var(--text-sm)/1.2 var(--font-body); }
+.member-card__name { font: var(--display-weight) var(--text-xl)/1.15 var(--font-display); overflow-wrap: break-word; min-width: 0; }
+.member-card__data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs) var(--space-md); font-size: var(--text-sm); }
+.member-card__data dt { color: var(--color-on-dark-muted); }
+.member-card__data dd { margin: 0; font-variant-numeric: tabular-nums; }
+.member-card__phone { font-size: var(--text-sm); color: var(--color-on-dark-muted); border-top: var(--rule-hair) solid var(--color-gold-line); padding-top: var(--space-sm); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chip-choice { position: relative; }
+.chip-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip-choice span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-mocha); font: 600 var(--text-sm)/1.2 var(--font-body); cursor: pointer; transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.chip-choice span:hover { border-color: var(--color-accent); }
+.chip-choice input:checked + span { background: var(--color-mocha); border-color: var(--color-mocha); color: var(--color-on-dark); }
+.chip-choice input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.wishes { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.wishes li { display: grid; gap: var(--space-3xs); padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.wishes strong { color: var(--color-mocha); font-size: var(--text-sm); }
+.pix-key { font: 600 var(--text-sm)/1.4 var(--font-body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-control); }
+.period { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+@media print {
+  html.printing body * { visibility: hidden; }
+  html.printing .print-target.is-printing, html.printing .print-target.is-printing * { visibility: visible; }
+  html.printing .print-target.is-printing { position: absolute; inset: 0 auto auto 0; box-shadow: none; }
+  html.printing .member-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

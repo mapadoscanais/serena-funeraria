@@ -1,16 +1,31 @@
 import { api, h, portrait } from '../ui.js';
-import { formatDate } from '../shared/format.js';
+import { brasiliaDay, formatDate } from '../shared/format.js';
 import { CEREMONY_LABELS } from '../shared/tribute.js';
 import { ceremonyStatus } from './home.js';
 
 export async function renderObituaries({ query }) {
   const list = h('div', { 'aria-live': 'polite' });
   let timer;
+  let people = [];
+  let days = 0;
+
+  function show() {
+    const since = days ? brasiliaDay(1 - days) : '';
+    const shown = people.filter((p) => !since || (p.deathDate ?? '') >= since);
+    list.replaceChildren(...(shown.length ? shown.map(card) : [h('p', { class: 'muted' }, days ? 'Ninguém nesse período.' : 'Ninguém encontrado com esse nome.')]));
+  }
 
   async function search(q = '') {
-    const people = await api(`/api/obituaries?q=${encodeURIComponent(q)}`);
-    list.replaceChildren(...(people.length ? people.map(card) : [h('p', { class: 'muted' }, 'Ninguém encontrado com esse nome.')]));
+    people = await api(`/api/obituaries?q=${encodeURIComponent(q)}`);
+    show();
   }
+
+  const periods = h('div', { class: 'period', role: 'group', 'aria-label': 'Período' }, [[0, 'Todos'], [1, 'Hoje'], [7, 'Últimos 7 dias'], [30, 'Últimos 30 dias']].map(([value, label]) =>
+    h('button', { class: 'chip', type: 'button', 'aria-pressed': String(value === days), onclick: (e) => {
+      days = value;
+      periods.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      show();
+    } }, label)));
 
   const box = h('input', {
     class: 'input', type: 'search', placeholder: 'Nome de quem você procura', 'aria-label': 'Procurar pelo nome',
@@ -25,6 +40,7 @@ export async function renderObituaries({ query }) {
       h('h1', null, 'Falecimentos'),
       h('p', null, 'Horários de velório, homenagens e o caminho até o jazigo.')),
     box,
+    periods,
     list);
 }
 

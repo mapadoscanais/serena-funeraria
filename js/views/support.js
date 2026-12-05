@@ -47,9 +47,9 @@ export function renderSupport({ site }) {
           h('p', { class: 'muted' }, 'Nossa equipe separa os documentos e acompanha os pedidos com a família. E, se o luto pesar, indicamos quem ajude.')),
         h('div', { class: 'stack-lg' }, services.map((service) => h('div', { class: 'stack' },
           h('h3', null, service.name),
-          h('p', { class: 'muted' }, `${service.summary} ${formatMoney(service.priceCents)}${service.unit === 'once' ? '' : ` ${PRICE_UNITS[service.unit]}`}`),
+          h('p', { class: 'muted' }, `${service.summary} ${service.priceCents ? `${formatMoney(service.priceCents)}${service.unit === 'once' ? '' : ` ${PRICE_UNITS[service.unit]}`}` : 'Gratuito.'}`),
           service.includes ? h('ul', { class: 'small' }, service.includes.split('\n').filter(Boolean).map((line) => h('li', null, line))) : null,
           h('details', null,
-            h('summary', { class: 'link-action' }, 'Quero ajuda'),
-            leadForm(() => ({ type: 'order', catalogVersion: site.catalogVersion, itemId: service.id, qty: 1 }), 'Pedir contato'))))))) : null);
+            h('summary', { class: 'link-action' }, service.priceCents ? 'Quero ajuda' : 'Quero participar'),
+            leadForm(() => ({ type: 'order', catalogVersion: site.catalogVersion, itemId: service.id, qty: 1 }), service.priceCents ? 'Pedir contato' : 'Guardar meu lugar'))))))) : null);
 }

@@ -37,6 +37,9 @@ export function ageAt(birth, death) {
   return y2 - y1 - (beforeBirthday ? 1 : 0);
 }
 
+// Calendar day in Brasília (aaaa-mm-dd), days from now.
+export const brasiliaDay = (offsetDays = 0, now = Date.now()) => isoToBrasilia(new Date(now + offsetDays * 86400e3).toISOString()).slice(0, 10);
+
 export function cleanText(value, max) {
   return String(value ?? '')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')

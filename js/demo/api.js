@@ -3,7 +3,7 @@ import { seedData } from '../shared/seed.js';
 import { parseImageDataUrl } from '../shared/schema.js';
 import { BASE } from '../ui.js';
 
-const STORAGE_KEY = 'funeraria-demo-v2';
+const STORAGE_KEY = 'funeraria-demo-v3';
 const ADMIN_KEY = 'funeraria-demo-admin';
 const DEMO_PASSWORD = 'demo';
 // Browser storage holds about 5 MB, so demo uploads stay small.
@@ -58,6 +58,7 @@ function route(url, method, body) {
   }
   if (method === 'POST' && pathname === '/api/messages') return service.createMessage(body);
   if (method === 'POST' && pathname === '/api/requests') return service.createRequest(body);
+  if (method === 'POST' && pathname === '/api/members') return service.memberLookup(body?.cpf, body?.birthDate);
   if (method === 'POST' && (match = /^\/api\/streams\/([a-z0-9]+)$/.exec(pathname))) return service.unlockStream(match[1], body?.password);
 
   if (pathname === '/api/session') {

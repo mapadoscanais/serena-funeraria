@@ -22,6 +22,7 @@ export async function renderTribute({ site, params: [id] }) {
         h('div', { class: 'stack-lg' },
           data.grave ? restingPlace(data) : null,
           candles(data),
+          person.familyPix ? familyHelp(person) : null,
           share(data)))),
     data.offers.length ? offers(data, site.catalogVersion) : null);
 }
@@ -181,6 +182,24 @@ function messages(data) {
         }
       });
     } }, field('Seu nome', author), field('Sua mensagem', text), h('div', null, button), status));
+}
+
+function familyHelp(person) {
+  const status = notice();
+  return h('div', { class: 'stack' },
+    h('h2', null, 'Ajudar a família'),
+    h('p', { class: 'small' }, 'A família pediu ajuda com as despesas. O valor vai direto para ela, sem passar pela funerária.'),
+    h('p', { class: 'pix-key' }, person.familyPix),
+    h('p', { class: 'small' }, `Quem recebe: ${person.familyPixName}. Confira o nome no aplicativo do banco antes de confirmar.`),
+    h('button', { class: 'link-action', type: 'button', onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(person.familyPix);
+        status.show('Chave copiada. Cole no Pix do seu banco.');
+      } catch {
+        status.show('Não deu para copiar. Selecione a chave acima e copie.', true);
+      }
+    } }, 'Copiar a chave Pix'),
+    status);
 }
 
 function share(data) {

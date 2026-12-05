@@ -40,6 +40,8 @@ export function seedData(now = Date.now()) {
         epitaph: 'Seu jeito de cuidar continua em cada um de nós.',
         bio: 'Professora por trinta e cinco anos, mãe de quatro filhos e avó de nove netos.\nCuidava do jardim todas as manhãs e fazia bolo de fubá aos domingos.',
         graveId: 'jz1', premium: true, published: true, gallery: ['/img/alameda.jpg', '/img/flores-mesa.jpg', '/img/vela.jpg'],
+        // Sample key from RFC 4122's example UUID: nobody receives it.
+        familyPix: '123e4567-e89b-12d3-a456-426614174000', familyPixName: 'Família Santos (exemplo)',
       },
       {
         id: 'josecar', name: 'José Carlos Oliveira', birthDate: '1956-08-02', deathDate: daysAgo(0), photo: null,
@@ -97,10 +99,21 @@ export function seedData(now = Date.now()) {
         'Bronze fundido, 10 × 10 cm\nFixação na lápide incluída\nPronta em até 15 dias'),
       item('tr3', 'tribute', 'Vídeo de homenagem', 'Fotos da família com música, pronto para compartilhar.', 19000, 'once', false,
         'Até 3 minutos e 40 fotos\nMúsica escolhida pela família\nUma rodada de ajustes\nPronto em até 3 dias'),
+      item('tr4', 'tribute', 'Árvore em memória', 'Uma muda nativa plantada no nome de quem partiu.', 12000, 'once', false,
+        'Muda nativa plantada em área de reflorestamento\nCertificado com o nome, para guardar ou imprimir\nO nome aparece na página da homenagem'),
       item('sp1', 'support', 'Assessoria depois da despedida', 'Certidões, pensão no INSS, seguros e bancos, por 60 dias.', 69000, 'once', false,
         'Acompanhamento por 60 dias\nLista dos documentos de cada pedido\nPedido da pensão por morte no Meu INSS\nAviso a bancos e seguradoras\nTaxas de cartório pagas à parte'),
       item('sp2', 'support', 'Acolhimento com psicóloga', 'Sessão de 50 minutos, por vídeo ou presencial.', 18000, 'once', false,
         'Psicóloga parceira com experiência em luto\nPrimeira conversa em até 7 dias\nPor vídeo ou no consultório'),
+      item('sp3', 'support', 'Grupo de apoio ao luto', 'Roda de conversa gratuita, uma vez por mês, com psicóloga.', 0, 'once', false,
+        'Aberto a qualquer pessoa, com ou sem plano\nPrimeiro sábado do mês, às 10h, na capela\nTambém por vídeo, para quem mora longe\nNinguém precisa falar se não quiser'),
+    ],
+    members: [
+      {
+        id: 'as1', name: 'Rosa Exemplo de Almeida', cpf: '52998224725', birthDate: '1958-04-17', number: '000123', planId: 'pl2',
+        startDate: '2025-02-10', dependents: 'Carlos Exemplo de Almeida; 2025-02-10\nLúcia Exemplo de Almeida; 2026-11-20',
+        paidUntil: new Date(now + 20 * 86400e3).toISOString().slice(0, 10),
+      },
     ],
     messages: [
       { id: 'm1', deceasedId: 'mariaap', kind: 'message', author: 'Fernanda, neta', text: 'Vó, obrigada pelos abraços e pelas tardes no jardim.', status: 'approved', createdAt: hoursFromNow(-30) },

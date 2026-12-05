@@ -2,6 +2,7 @@ import { CEREMONY_LABELS } from './tribute.js';
 import { brasiliaToIso, cleanText } from './format.js';
 import { isValidLatLng } from './geo.js';
 import { STREAM_ACCESS, REPLAY_DAYS } from './stream.js';
+import { isValidCpf, isValidPixKey, isRealDate, onlyDigits, parseDependents } from './members.js';
 
 export const CATALOG_KINDS = {
   plan: 'Plano funerário',
@@ -29,6 +30,8 @@ export const SCHEMAS = {
       premium: { label: 'Homenagem completa (mostra a galeria)', type: 'bool' },
       gallery: { label: 'Galeria de fotos (até 12)', type: 'gallery', max: 12 },
       published: { label: 'Página pública no ar', type: 'bool' },
+      familyPix: { label: 'Chave Pix para ajudar a família (só se a família pedir)', type: 'pix' },
+      familyPixName: { label: 'Nome de quem recebe o Pix', type: 'text', max: 80 },
     },
   },
   ceremonies: {
@@ -85,6 +88,19 @@ export const SCHEMAS = {
       overlay: { label: 'Planta por cima do mapa', type: 'overlay' },
     },
   },
+  members: {
+    title: 'Associados',
+    fields: {
+      name: { label: 'Nome do titular', type: 'text', max: 120, required: true },
+      cpf: { label: 'CPF do titular', type: 'cpf', required: true },
+      birthDate: { label: 'Nascimento do titular', type: 'date', required: true },
+      number: { label: 'Número do contrato', type: 'text', max: 20, required: true },
+      planId: { label: 'Plano', type: 'ref', collection: 'catalog', required: true },
+      startDate: { label: 'Entrada no plano', type: 'date', required: true },
+      dependents: { label: 'Dependentes (um por linha: nome; data de entrada aaaa-mm-dd)', type: 'longText', max: 2000 },
+      paidUntil: { label: 'Mensalidades pagas até', type: 'date' },
+    },
+  },
   catalog: {
     title: 'Planos e produtos',
     fields: {
@@ -106,7 +122,6 @@ export const SCHEMAS = {
   },
 };
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UPLOAD_RE = /^\/uploads\/[a-z0-9]+\.(jpg|png|webp)$/;
 const PUBLIC_IMAGE_RE = /^(\/uploads\/[a-z0-9]+|\/img\/[a-z0-9-]+)\.(jpg|png|webp)$/;
 const DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -187,7 +202,7 @@ function parseField(field, value, exists, options) {
     case 'bool':
       return value === true || value === 'true' || value === 'on';
     case 'date':
-      if (!DATE_RE.test(value)) throw new Error(`${field.label} inválida`);
+      if (!isRealDate(value)) throw new Error(`${field.label} inválida`);
       return value;
     case 'datetime':
       return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? brasiliaToIso(value) : new Date(value).toISOString();
@@ -216,6 +231,14 @@ function parseField(field, value, exists, options) {
         throw new Error(`${field.label}: item não encontrado`);
       }
       return [...new Set(value.map(String))];
+    case 'cpf':
+      if (!isValidCpf(value)) throw new Error(`${field.label} inválido`);
+      return onlyDigits(value);
+    case 'pix': {
+      const key = cleanText(value, 77);
+      if (!isValidPixKey(key)) throw new Error(`${field.label}: use e-mail, celular com +55, CPF, CNPJ ou chave aleatória`);
+      return key;
+    }
     case 'polygon':
       return parsePolygon(value, field.label);
     case 'overlay':
@@ -244,6 +267,10 @@ export function validateRecord(collection, input, exists = () => true, options =
     record[key] = parseField(field, value, exists, options);
   }
   if ('lat' in record && (record.lat == null) !== (record.lng == null)) throw new Error('Preencha latitude e longitude juntas');
+  if (record.dependents && parseDependents(record.dependents).some((d) => !d.name || !d.joined)) {
+    throw new Error('Dependentes: escreva um por linha, no formato nome; aaaa-mm-dd');
+  }
+  if (record.familyPix && !record.familyPixName) throw new Error('Informe o nome de quem recebe o Pix');
   if (record.streamAccess === 'password' && !record.streamPassword) throw new Error('Defina a senha da transmissão');
   return record;
 }

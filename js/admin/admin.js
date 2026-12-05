@@ -10,6 +10,7 @@ const SECTIONS = [
   ['messages', 'Mensagens'],
   ['deceased', 'Falecidos'],
   ['ceremonies', 'Velório e sepultamento'],
+  ['members', 'Associados'],
   ['catalog', 'Planos e produtos'],
   ['graves', 'Jazigos'],
   ['sections', 'Quadras'],
@@ -126,6 +127,8 @@ function summary(collection, r) {
       return r.polygon?.length ? `${r.polygon.length} pontos no mapa` : 'Sem desenho no mapa';
     case 'cemeteries':
       return r.address ?? '';
+    case 'members':
+      return `Contrato ${r.number}. ${label('catalog', ctx.find('catalog', r.planId))}${r.paidUntil ? `. Pago até ${formatDate(r.paidUntil)}` : ''}`;
     default:
       return '';
   }

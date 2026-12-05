@@ -1,9 +1,10 @@
 import { SCHEMAS, validateRecord } from './schema.js';
 import { buildQuote, simulatePlan, orderTotal } from './pricing.js';
 import { publicMessages, candleCount, ceremonyIcs } from './tribute.js';
-import { brasiliaToIso, cleanText, shortId } from './format.js';
+import { brasiliaDay, brasiliaToIso, cleanText, shortId } from './format.js';
 import { URGENT_PLACES, phoneE164 } from './labels.js';
 import { embedFor, publicCeremony, streamState } from './stream.js';
+import { memberView, onlyDigits } from './members.js';
 
 export class ServiceError extends Error {
   constructor(status, message) {
@@ -120,6 +121,14 @@ export function createService({ data, save, site, allowDataImages = false, clock
     if (state !== 'live' && state !== 'replay') throw new ServiceError(409, 'A transmissão não está no ar agora.');
     if (state === 'live' && ceremony.streamPaused) throw new ServiceError(409, 'A transmissão está pausada a pedido da família. Tente de novo em instantes.');
     return { embed: embedFor(ceremony.streamUrl) };
+  }
+
+  // Callers must rate-limit. One answer for every miss, so a guess learns nothing about which CPFs exist.
+  function memberLookup(cpf, birthDate) {
+    const digits = onlyDigits(cpf);
+    const member = digits.length === 11 && data.members.find((m) => m.cpf === digits && m.birthDate === String(birthDate ?? ''));
+    if (!member) throw new ServiceError(404, 'Não encontramos um plano com esses dados. Confira o CPF e a data de nascimento do titular.');
+    return memberView(member, find('catalog', member.planId), brasiliaDay(0, clock()));
   }
 
   function ceremonyFile(id) {
@@ -282,6 +291,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
     graveDetails,
     cemeteryDetails,
     unlockStream,
+    memberLookup,
     ceremonyFile,
     createMessage,
     createRequest,

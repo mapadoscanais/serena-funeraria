@@ -10,6 +10,8 @@ import { renderGrave } from './views/grave.js';
 import { renderSupport } from './views/support.js';
 import { renderCemetery } from './views/cemetery.js';
 import { renderStreaming } from './views/streaming.js';
+import { renderMember } from './views/member.js';
+import { renderPlanning } from './views/planning.js';
 import { icon } from './icons.js';
 
 const ROUTES = [
@@ -24,6 +26,8 @@ const ROUTES = [
   [/^\/jazigo\/([a-z0-9]+)$/, renderGrave, null],
   [/^\/cemiterio\/([a-z0-9]+)$/, renderCemetery, null],
   [/^\/transmissao$/, renderStreaming, 'Transmissão ao vivo'],
+  [/^\/associado$/, renderMember, 'Área do associado'],
+  [/^\/planejar$/, renderPlanning, 'Planeje a sua despedida'],
 ];
 
 const main = document.getElementById('app');
