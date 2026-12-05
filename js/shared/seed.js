@@ -73,16 +73,25 @@ export function seedData(now = Date.now()) {
         graveId: 'jz2', premium: false, published: true, gallery: [],
       },
       {
+        id: 'helenac', name: 'Helena Costa Prado', birthDate: '1948-11-03', deathDate: daysAgo(0), photo: null,
+        epitaph: 'Costureira de mão cheia e avó de coração enorme.',
+        bio: 'Costurou o vestido de noiva das três filhas e de metade das vizinhas. Deixa as filhas, sete netos e um bisneto a caminho.',
+        graveId: null, premium: false, published: true, gallery: [],
+      },
+      {
         id: 'antonio', name: 'Antônio Ribeiro Lima', birthDate: '1933-01-20', deathDate: '2019-05-10', photo: null,
         epitaph: '', bio: 'Ferroviário aposentado.', graveId: 'jz3', premium: false, published: true, gallery: [],
       },
     ],
     ceremonies: [
-      { id: 'ev1', deceasedId: 'josecar', kind: 'wake', startsAt: hoursFromNow(20), durationMin: 240, place: 'Sala Ipê, velório do Cemitério da Saudade', lat: OFFICE[0], lng: OFFICE[1],
+      { id: 'ev5', deceasedId: 'helenac', kind: 'wake', startsAt: hoursFromNow(-1), durationMin: 300, place: 'Sala Premium, velório do Cemitério da Saudade', roomId: 'sl6', lat: OFFICE[0], lng: OFFICE[1],
+        streamUrl: '/img/capela.jpg', streamAccess: 'public', streamPassword: null, replayDays: '7', liveWall: true },
+      { id: 'ev6', deceasedId: 'helenac', kind: 'burial', startsAt: hoursFromNow(5), durationMin: 60, place: 'Cemitério da Saudade, Quadra 2', lat: null, lng: null },
+      { id: 'ev1', deceasedId: 'josecar', kind: 'wake', startsAt: hoursFromNow(20), durationMin: 240, place: 'Sala Ipê, velório do Cemitério da Saudade', roomId: 'sl1', lat: OFFICE[0], lng: OFFICE[1],
         streamUrl: '/img/capela.jpg', streamAccess: 'password', streamPassword: 'saudade', replayDays: '7', liveWall: true },
       { id: 'ev2', deceasedId: 'josecar', kind: 'burial', startsAt: hoursFromNow(25), durationMin: 60, place: 'Cemitério da Saudade, Quadra 5, Travessa F, número 48', lat: g2[0], lng: g2[1],
         streamUrl: '/img/capela.jpg', streamAccess: 'public', streamPassword: null, replayDays: '0', liveWall: false },
-      { id: 'ev3', deceasedId: 'mariaap', kind: 'wake', startsAt: hoursFromNow(-100), durationMin: 240, place: 'Sala Jacarandá, velório do Cemitério da Saudade', lat: OFFICE[0], lng: OFFICE[1],
+      { id: 'ev3', deceasedId: 'mariaap', kind: 'wake', startsAt: hoursFromNow(-100), durationMin: 240, place: 'Sala Jacarandá, velório do Cemitério da Saudade', roomId: 'sl2', lat: OFFICE[0], lng: OFFICE[1],
         streamUrl: '/img/capela.jpg', streamAccess: 'link', streamPassword: null, replayDays: '30', liveWall: true },
       { id: 'ev4', deceasedId: 'mariaap', kind: 'mass', startsAt: hoursFromNow(50), durationMin: 60, place: 'Paróquia de Exemplo, Piracicaba', lat: null, lng: null,
         streamUrl: '/img/capela.jpg', streamAccess: 'password', streamPassword: 'maria', replayDays: '30', liveWall: true },
@@ -117,6 +126,12 @@ export function seedData(now = Date.now()) {
       item('fl1', 'flowers', 'Coroa Serenidade', 'Flores brancas e folhagem, faixa inclusa.', 32000, 'once', true, '', '/img/coroa.jpg'),
       item('fl2', 'flowers', 'Coroa Saudade', 'Rosas, lírios e crisântemos.', 48000, 'once', false, '', '/img/coroa-saudade.jpg'),
       item('fl3', 'flowers', 'Arranjo de mesa', 'Para o velório ou para a casa da família.', 18000, 'once', false, '', '/img/arranjo-mesa.jpg'),
+      item('jt1', 'plot', 'Jazigo de gramado, 3 gavetas', 'Lápide no gramado, padrão do cemitério-parque.', 980000, 'once', true,
+        'Cessão de uso perpétua\nTrês gavetas sobrepostas\nLápide de granito com nome e datas\nManutenção do gramado inclusa no primeiro ano'),
+      item('jt2', 'plot', 'Jazigo duplo, 6 gavetas', 'Para a família inteira, lado a lado.', 1790000, 'once', false,
+        'Cessão de uso perpétua\nSeis gavetas em dois jazigos vizinhos\nLápide de granito dupla\nManutenção do gramado inclusa no primeiro ano'),
+      item('jt3', 'plot', 'Nicho para cinzas', 'No columbário, perto da capela.', 290000, 'once', false,
+        'Cessão de uso perpétua\nNicho para até duas urnas\nPlaca de bronze com nome'),
       { ...item('pp1', 'petpackage', 'Cremação coletiva', 'Qualquer porte. As cinzas não voltam.', 29000, 'once', false,
         'Busca em casa ou na clínica, em até 30 km\nCremação junto com outros animais\nCertificado com o nome do pet\nAs cinzas vão para um jardim de memória'), excludedAddonIds: ['pa2', 'pa5', 'pa6', 'pa9'] },
       { ...item('pp2', 'petpackage', 'Individual, até 15 kg', 'Gatos e cães pequenos. As cinzas voltam para você.', 69000, 'once', true,
@@ -153,6 +168,28 @@ export function seedData(now = Date.now()) {
       item('sp3', 'support', 'Grupo de apoio ao luto', 'Roda de conversa gratuita, uma vez por mês, com psicóloga.', 0, 'once', false,
         'Aberto a qualquer pessoa, com ou sem plano\nPrimeiro sábado do mês, às 10h, na capela\nTambém por vídeo, para quem mora longe\nNinguém precisa falar se não quiser'),
     ],
+    rooms: [
+      room('sl1', 'Sala Ipê', 'standard', 'Sala térrea, perto da capela.', 60, 'Ar-condicionado\nCafé, chá e água\nWi-fi\nSala de descanso da família\nBanheiros privativos'),
+      room('sl2', 'Sala Jacarandá', 'standard', 'Reformada, com luz natural.', 60, 'Ar-condicionado\nCafé, chá e água\nWi-fi\nSala da família com TV e poltronas\nBanheiro privativo'),
+      room('sl3', 'Sala Quaresmeira', 'standard', 'Ambiente menor, para despedidas íntimas.', 35, 'Ar-condicionado\nCafé, chá e água\nWi-fi\nBanheiro privativo'),
+      room('sl4', 'Sala Manacá', 'standard', 'Acesso direto ao jardim.', 50, 'Ar-condicionado\nCafé, chá e água\nWi-fi\nSala de descanso da família\nBanheiros privativos'),
+      room('sl5', 'Sala Standard', 'standard', 'Salão amplo com transmissão ao vivo.', 80, 'Salão de velório\nAr-condicionado\nCafé, chá e água\nWi-fi\nSala da família com TV e poltronas\nBanheiros privativos\nTransmissão ao vivo'),
+      room('sl6', 'Sala Premium', 'premium', 'Tudo da Standard, com salão próprio para os visitantes.', 120, 'Tudo da Sala Standard\nElevador panorâmico\nSalão privativo para os visitantes\nVaranda reservada\nTransmissão ao vivo'),
+    ],
+    masses: weeklyMasses(now),
+    articles: ARTICLES.map((a, i) => ({ id: `ar${i + 1}`, ...a, date: daysAgo(a.daysAgo), photo: a.photo ?? null, published: true })).map(({ daysAgo: _, ...a }) => a),
+    info: [{
+      id: 'info',
+      about: 'O Cemitério da Saudade e a Serena cuidam das famílias de Piracicaba há décadas. Este texto é um exemplo: a administração escreve aqui a própria história, no painel.',
+      structure: 'Seis salas de velório, duas com transmissão ao vivo\nCapela para orações e celebrações\nFloricultura e lanchonete\nPraça central com bancos à sombra\nRuas internas calçadas para caminhada\nEstacionamento com segurança',
+      address: 'Piracicaba, SP',
+      officeHours: 'Segunda a sexta, das 7h30 às 17h',
+      dutyHours: 'Sábados, domingos e feriados, das 7h30 às 15h, para sepultamentos e compra emergencial de jazigo',
+      visitHours: 'Todos os dias, das 7h às 18h',
+      phone: '', whatsapp: '', email: '', instagram: null, facebook: null,
+      legalName: 'Dados de exemplo',
+      gallery: ['/img/alameda.jpg', '/img/capela.jpg', '/img/sala-velorio.jpg', '/img/jardim.jpg', '/img/flores-mesa.jpg', '/img/vela.jpg'],
+    }],
     members: [
       {
         id: 'as1', name: 'Rosa Exemplo de Almeida', cpf: '52998224725', birthDate: '1958-04-17', number: '000123', planId: 'pl2',
@@ -168,6 +205,41 @@ export function seedData(now = Date.now()) {
     requests: [],
   };
 }
+
+const ROOM_PHOTOS = { sl1: 'sala-ipe', sl2: 'sala-jacaranda', sl3: 'sala-familia', sl4: 'sala-velorio', sl5: 'sala-standard', sl6: 'capela' };
+
+function room(id, name, tier, summary, capacity, features) {
+  return { id, name, tier, summary, capacity, features, photo: `/img/${ROOM_PHOTOS[id]}.jpg` };
+}
+
+// A weekly mass on Saturdays at 9h for the next five weeks, in Brasília time (UTC-3).
+function weeklyMasses(now) {
+  const day = new Date(now);
+  const out = [];
+  for (let i = 0; out.length < 5 && i < 40; i++) {
+    const d = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + i, 12, 0));
+    if (d.getUTCDay() === 6) out.push({ id: `mi${out.length + 1}`, title: 'Missa semanal', startsAt: d.toISOString(), place: 'Capela do cemitério', notes: 'Aberta a todos. As intenções enviadas pelo site são lidas no começo.' });
+  }
+  return out;
+}
+
+const ARTICLES = [
+  { kind: 'article', title: 'As primeiras semanas depois da perda', author: 'Equipe de acolhimento', daysAgo: 12, photo: '/img/jardim.jpg',
+    summary: 'O que é comum sentir, e quando pedir ajuda.',
+    body: 'Nas primeiras semanas, é comum sentir cansaço, esquecer coisas simples e ter dificuldade para dormir. O corpo também sente o luto.\n\nNão existe jeito certo de passar por isso. Há quem chore muito e há quem não consiga chorar. As duas coisas são normais.\n\nAceite ajuda para as tarefas do dia a dia: comida, crianças, papelada. Isso libera espaço para sentir.\n\nSe depois de alguns meses a tristeza impedir de trabalhar, comer ou cuidar de si, procure um psicólogo. O grupo de apoio do cemitério é gratuito e aberto a todos.' },
+  { kind: 'article', title: 'Missa de 7º dia: como organizar', author: 'Administração', daysAgo: 20, photo: '/img/capela.jpg',
+    summary: 'Data, igreja, aviso aos amigos e o que levar.',
+    body: 'A missa de 7º dia costuma ser marcada para sete dias depois do falecimento, mas pode ser no fim de semana mais próximo, para mais gente conseguir ir.\n\nFale com a secretaria da paróquia com alguns dias de antecedência. Algumas pedem uma oferta.\n\nAvise os amigos pelo mesmo grupo em que mandou o aviso do velório. A página de homenagem pode mostrar a data da missa, com o botão para salvar na agenda.\n\nSe preferir, envie a intenção pelo site para a missa semanal da capela do cemitério.' },
+  { kind: 'article', title: 'Como falar da morte com crianças', author: 'Psicóloga parceira', daysAgo: 35, photo: '/img/maos.jpg',
+    summary: 'Palavras simples, verdade e espaço para perguntas.',
+    body: 'Use palavras claras: morreu, faleceu. Expressões como "foi dormir" ou "viajou" confundem e podem dar medo.\n\nDeixe a criança perguntar, mesmo que repita a mesma pergunta muitas vezes. É assim que ela entende.\n\nSe ela quiser ir ao velório, explique antes o que vai ver. Se não quiser, tudo bem: ela pode fazer um desenho ou uma carta para a homenagem.\n\nMostrar a própria tristeza na frente dela ensina que sentir falta faz parte do amor.' },
+  { kind: 'article', title: 'Jazigo, gaveta ou cremação: as diferenças', author: 'Administração', daysAgo: 48, photo: '/img/alameda.jpg',
+    summary: 'O que muda no preço, nos documentos e nas visitas.',
+    body: 'No jazigo, a família recebe a cessão de uso de um espaço no cemitério, com gavetas para mais de uma pessoa ao longo dos anos.\n\nNa cremação, as cinzas são entregues numa urna. Elas podem ficar com a família, num nicho do columbário ou ser espalhadas num lugar escolhido, respeitando as regras do local.\n\nPara as duas escolhas, a equipe cuida da documentação. Veja os preços na tabela e fale com a administração para tirar dúvidas.' },
+  { kind: 'news', title: 'Programação de Finados', author: 'Administração', daysAgo: 34, photo: '/img/vela.jpg',
+    summary: 'Missas ao longo do dia, floricultura aberta e voluntários para ajudar a achar os túmulos.',
+    body: 'No Dia de Finados, o cemitério abre mais cedo e tem missas na capela ao longo do dia.\n\nA floricultura fica aberta o dia inteiro, e voluntários com tablet ajudam as famílias a achar os túmulos pelo mapa.\n\nEste é um texto de exemplo: a administração publica as próprias notícias pelo painel.' },
+];
 
 function item(id, kind, name, summary, priceCents, unit, featured = false, includes = '', photo = null) {
   return { id, kind, name, summary, includes, priceCents, unit, group: '', dependentCents: null, maxDependents: null, waitingDays: null, includedAddonIds: [], excludedAddonIds: [], photo, featured, active: true };

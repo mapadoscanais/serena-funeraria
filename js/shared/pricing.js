@@ -59,7 +59,7 @@ export function buildQuote(catalog, { packageId, addons = {}, distanceKm = 0 }, 
   return { lines, totalCents: lines.reduce((sum, l) => sum + l.totalCents, 0) };
 }
 
-export const ORDERABLE_KINDS = ['flowers', 'care', 'tribute', 'support', 'petplan'];
+export const ORDERABLE_KINDS = ['flowers', 'care', 'tribute', 'support', 'petplan', 'plot'];
 export const PET_KINDS = { packageKind: 'petpackage', addonKind: 'petaddon' };
 export const MAX_SPLIT_PEOPLE = 12;
 

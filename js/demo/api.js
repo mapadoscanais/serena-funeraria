@@ -3,7 +3,7 @@ import { seedData } from '../shared/seed.js';
 import { parseImageDataUrl } from '../shared/schema.js';
 import { BASE } from '../ui.js';
 
-const STORAGE_KEY = 'funeraria-demo-v4';
+const STORAGE_KEY = 'funeraria-demo-v6';
 const ADMIN_KEY = 'funeraria-demo-admin';
 const DEMO_PASSWORD = 'demo';
 // Browser storage holds about 5 MB, so demo uploads stay small.
@@ -51,7 +51,9 @@ function route(url, method, body) {
 
   if (method === 'GET') {
     if (pathname === '/api/site') return service.siteInfo();
-    if (pathname === '/api/obituaries') return service.searchObituaries(searchParams.get('q'));
+    if (pathname === '/api/obituaries') return service.searchObituaries(searchParams.get('q'), searchParams.get('mes'));
+    if (pathname === '/api/buried') return service.buried(searchParams.get('q'));
+    if ((match = /^\/api\/articles\/([a-z0-9]+)$/.exec(pathname))) return service.article(match[1]);
     if ((match = /^\/api\/tributes\/([a-z0-9]+)$/.exec(pathname))) return service.tribute(match[1]);
     if ((match = /^\/api\/graves\/([a-z0-9]+)$/.exec(pathname))) return service.graveDetails(match[1]);
     if ((match = /^\/api\/cemeteries\/([a-z0-9]+)$/.exec(pathname))) return service.cemeteryDetails(match[1]);

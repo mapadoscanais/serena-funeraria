@@ -16,7 +16,12 @@ import { renderPet } from './views/pet.js';
 import { renderCemeteries } from './views/cemeteries.js';
 import { renderPrices } from './views/prices.js';
 import { renderTrack } from './views/track.js';
+import { renderWakes, renderRooms } from './views/wakes.js';
+import { renderBuried, renderMasses, renderPlots, renderAbout } from './views/cemetery-pages.js';
+import { renderContact, renderUpdate, renderArticles, renderArticle } from './views/contact.js';
 import { icon } from './icons.js';
+import { whatsappUrl } from './shared/tribute.js';
+import { phoneE164 } from './shared/labels.js';
 
 const ROUTES = [
   [/^\/$/, renderHome, null],
@@ -36,12 +41,27 @@ const ROUTES = [
   [/^\/cemiterios$/, renderCemeteries, 'Cemitérios do Brasil'],
   [/^\/precos$/, renderPrices, 'Tabela de preços'],
   [/^\/acompanhar$/, renderTrack, 'Acompanhe o atendimento'],
+  [/^\/velorios$/, renderWakes, 'Velórios agendados'],
+  [/^\/salas$/, renderRooms, 'Salas de velório'],
+  [/^\/sepultados$/, renderBuried, 'Busca de sepultados'],
+  [/^\/missas$/, renderMasses, 'Missas'],
+  [/^\/jazigos$/, renderPlots, 'Compra de jazigos'],
+  [/^\/o-cemiterio$/, renderAbout, 'O cemitério'],
+  [/^\/contato$/, renderContact, 'Fale conosco'],
+  [/^\/recadastramento$/, renderUpdate, 'Recadastramento'],
+  [/^\/artigos$/, renderArticles, 'Artigos e notícias'],
+  [/^\/artigos\/([a-z0-9]+)$/, renderArticle, null],
 ];
 
 const main = document.getElementById('app');
 const drawer = document.getElementById('drawer');
 const menuButton = document.querySelector('[data-menu]');
 const site = await api('/api/site');
+document.body.append(h('a', {
+  class: 'fab',
+  href: site.info?.whatsapp && phoneE164(site.info.whatsapp) ? whatsappUrl('Olá, vim pelo site.', phoneE164(site.info.whatsapp)) : '/contato',
+  ...(site.info?.whatsapp ? { target: '_blank', rel: 'noopener' } : {}),
+}, icon('chat', { size: 20 }), h('span', null, 'Fale conosco')));
 
 decorateShell();
 setupDrawer();
@@ -54,6 +74,8 @@ document.addEventListener('click', (event) => {
   const url = new URL(link.href);
   const target = stripBase(url.pathname);
   if (url.origin !== location.origin || !ROUTES.some(([re]) => re.test(target))) return;
+  // A jump to a section of the page already open is left to the browser.
+  if (url.hash && url.pathname === location.pathname && url.search === location.search) return;
   event.preventDefault();
   closeDrawer();
   if (url.pathname !== location.pathname || url.search !== location.search) history.pushState(null, '', url.pathname + url.search);
@@ -98,6 +120,8 @@ function markCurrentLinks(path) {
     const target = stripBase(new URL(link.href).pathname);
     const current = target === path
       || (target === '/falecimentos' && path.startsWith('/homenagem/'))
+      || (target === '/velorios' && path === '/salas')
+      || (target === '/o-cemiterio' && ['/jazigos', '/missas', '/sepultados', '/recadastramento', '/contato'].includes(path))
       || (target === '/cemiterios' && (path.startsWith('/cemiterio/') || path.startsWith('/jazigo/')));
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

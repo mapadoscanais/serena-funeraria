@@ -1,4 +1,10 @@
-export const REQUEST_TYPES = { urgent: 'Chamado 24 horas', quote: 'Orçamento de funeral', petquote: 'Despedida de pet', plan: 'Plano funerário', order: 'Pedido' };
+export const REQUEST_TYPES = {
+  urgent: 'Chamado 24 horas', quote: 'Orçamento de funeral', petquote: 'Despedida de pet', plan: 'Plano funerário', order: 'Pedido',
+  mass: 'Intenção de missa', reserve: 'Reserva de sala', contact: 'Fale conosco', update: 'Recadastramento',
+};
+export const MASS_REASONS = { seventh: 'Missa de 7º dia', thanks: 'Ação de graças', death: 'Falecimento', soul: 'Pela alma', anniversary: 'Aniversário de falecimento' };
+export const CONTACT_SUBJECTS = { general: 'Geral', plot: 'Compra de jazigo', wake: 'Velório e sepultamento', documents: 'Documentos e certidões', maintenance: 'Manutenção do jazigo', complaint: 'Reclamação' };
+export const CIVIL_STATUS = { single: 'Solteiro(a)', married: 'Casado(a)', stable: 'União estável', divorced: 'Divorciado(a)', widowed: 'Viúvo(a)' };
 
 // What the family sees when following a request by its protocol.
 export const STAGES = {

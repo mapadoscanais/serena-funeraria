@@ -2,9 +2,9 @@ import { SCHEMAS, validateRecord } from './schema.js';
 import { buildQuote, simulatePlan, orderTotal, PET_KINDS } from './pricing.js';
 import { publicMessages, candleCount, ceremonyIcs } from './tribute.js';
 import { brasiliaDay, brasiliaToIso, cleanText, shortId } from './format.js';
-import { URGENT_PLACES, phoneE164, stagesFor, TRACKED_TYPES } from './labels.js';
+import { URGENT_PLACES, phoneE164, stagesFor, TRACKED_TYPES, MASS_REASONS, CONTACT_SUBJECTS, CIVIL_STATUS } from './labels.js';
 import { embedFor, publicCeremony, streamState } from './stream.js';
-import { memberView, onlyDigits } from './members.js';
+import { memberView, onlyDigits, isValidCpf, isRealDate } from './members.js';
 
 export class ServiceError extends Error {
   constructor(status, message) {
@@ -14,10 +14,19 @@ export class ServiceError extends Error {
 }
 
 const OFFER_KINDS = ['flowers', 'care', 'tribute'];
+const NOTICES = {
+  urgent: 'Recebemos seu chamado. Nossa equipe liga para você em poucos minutos.',
+  mass: 'Intenção recebida. Ela será lida na missa escolhida.',
+  reserve: 'Pedido de reserva recebido. A administração confirma pelo telefone informado.',
+  contact: 'Mensagem recebida. Respondemos no próximo horário de atendimento.',
+  update: 'Dados recebidos. Obrigado por manter o cadastro em dia.',
+};
 const PRICED_TYPES = new Set(['quote', 'petquote', 'plan', 'order']);
 const REQUEST_STATUSES = { messages: ['pending', 'approved', 'rejected'], requests: ['new', 'contacted', 'closed', 'canceled'] };
 
 // Business rules shared by the Node server and the in-browser demo, so both behave the same.
+const normalize = (s) => String(s ?? '').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+
 export function createService({ data, save, site, allowDataImages = false, clock = () => Date.now() }) {
   const nowIso = () => new Date(clock()).toISOString();
   const find = (collection, id) => data[collection]?.find((r) => r.id === id) ?? null;
@@ -34,11 +43,14 @@ export function createService({ data, save, site, allowDataImages = false, clock
     return person?.published ? person : null;
   }
 
+  const upcomingMasses = () => data.masses.filter((m) => Date.parse(m.startsAt) > clock()).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 20);
+
   function siteInfo() {
-    const from = clock() - 6 * 3600e3;
+    // A ceremony stays listed until an hour after it ends, however long it lasts.
     const until = clock() + 3 * 86400e3;
+    const endsAt = (c) => Date.parse(c.startsAt) + (c.durationMin || 120) * 60000;
     const upcoming = data.ceremonies
-      .filter((c) => Date.parse(c.startsAt) > from && Date.parse(c.startsAt) < until)
+      .filter((c) => endsAt(c) > clock() - 3600e3 && Date.parse(c.startsAt) < until)
       .map((c) => ({ ceremony: c, person: publishedDeceased(c.deceasedId) }))
       .filter(({ person }) => person)
       .map(({ ceremony, person }) => {
@@ -47,21 +59,54 @@ export function createService({ data, save, site, allowDataImages = false, clock
         return { ...pub, stream: pub.stream?.access === 'public' ? pub.stream : null, deceased: { id: person.id, name: person.name } };
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    return { ...site, catalogVersion: data.meta.catalogVersion, catalog: data.catalog.filter((i) => i.active), upcoming };
+    return {
+      ...site,
+      catalogVersion: data.meta.catalogVersion,
+      catalog: data.catalog.filter((i) => i.active),
+      upcoming,
+      info: data.info[0] ?? {},
+      rooms: data.rooms,
+      masses: upcomingMasses(),
+      articles: data.articles.filter((a) => a.published).sort((a, b) => b.date.localeCompare(a.date))
+        .map(({ id, kind, title, date, author, summary, photo }) => ({ id, kind, title, date, author, summary, photo })),
+    };
   }
 
-  function searchObituaries(query) {
-    const normalize = (s) => s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+  function searchObituaries(query, month = '') {
     const q = normalize(cleanText(query, 60));
+    const ym = /^\d{4}-\d{2}$/.test(month ?? '') ? month : '';
     return data.deceased
-      .filter((p) => p.published && (!q || normalize(p.name).includes(q)))
+      .filter((p) => p.published && (!q || normalize(p.name).includes(q)) && (!ym || (p.deathDate ?? '').startsWith(ym)))
       .sort((a, b) => (b.deathDate ?? '').localeCompare(a.deathDate ?? ''))
-      .slice(0, 30)
+      .slice(0, ym ? 1000 : 60)
       .map(({ id, name, birthDate, deathDate, photo, epitaph }) => ({
         id, name, birthDate, deathDate, photo, epitaph,
         // Lists only advertise open streams; link-only ones stay on the tribute page.
         ceremonies: ceremoniesOf(id).map((c) => ({ ...c, stream: c.stream?.access === 'public' ? c.stream : null })),
       }));
+  }
+
+  function buried(query) {
+    const q = normalize(cleanText(query, 60));
+    if (q.length < 2) return [];
+    return data.deceased
+      .filter((p) => p.published && p.graveId && normalize(p.name).includes(q))
+      .slice(0, 50)
+      .map((p) => {
+        const grave = find('graves', p.graveId);
+        const cemetery = grave && find('cemeteries', grave.cemeteryId);
+        const section = grave?.sectionId && find('sections', grave.sectionId);
+        return {
+          id: p.id, name: p.name, birthDate: p.birthDate, deathDate: p.deathDate, graveId: p.graveId,
+          cemetery: cemetery?.name ?? '', place: grave ? [section?.name, grave.street, `número ${grave.number}`].filter(Boolean).join(', ') : '',
+        };
+      });
+  }
+
+  function article(id) {
+    const found = find('articles', id);
+    if (!found?.published) throw new ServiceError(404, 'Texto não encontrado');
+    return found;
   }
 
   function tribute(id) {
@@ -186,6 +231,11 @@ export function createService({ data, save, site, allowDataImages = false, clock
     };
   }
 
+  const required = (value, message) => {
+    if (!value) throw new ServiceError(400, message);
+    return value;
+  };
+
   function requestDetails(type, body) {
     switch (type) {
       case 'urgent':
@@ -203,6 +253,46 @@ export function createService({ data, save, site, allowDataImages = false, clock
         return planDetails(body);
       case 'order':
         return orderDetails(body);
+      case 'mass':
+        return {
+          reason: Object.hasOwn(MASS_REASONS, body.reason) ? body.reason : 'soul',
+          deceasedName: required(cleanText(body.deceasedName, 120), 'Informe o nome de quem vai ser lembrado'),
+          massId: upcomingMasses().some((m) => m.id === String(body.massId)) ? String(body.massId) : null,
+          email: cleanText(body.email, 120),
+          message: cleanText(body.message, 500),
+        };
+      case 'reserve': {
+        if (!find('rooms', String(body.roomId))) throw new ServiceError(400, 'Escolha a sala');
+        const startsAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(body.startsAt ?? '') ? brasiliaToIso(body.startsAt) : null;
+        if (!startsAt || Date.parse(startsAt) < clock() - 3600e3) throw new ServiceError(400, 'Informe a data e a hora do velório');
+        return {
+          roomId: String(body.roomId), startsAt,
+          deceasedName: required(cleanText(body.deceasedName, 120), 'Informe o nome de quem faleceu'),
+          funeralHome: required(cleanText(body.funeralHome, 120), 'Informe a funerária'),
+          notes: cleanText(body.notes, 500),
+        };
+      }
+      case 'contact':
+        return {
+          subject: Object.hasOwn(CONTACT_SUBJECTS, body.subject) ? body.subject : 'general',
+          email: cleanText(body.email, 120),
+          funeralHome: cleanText(body.funeralHome, 120),
+          message: required(cleanText(body.message, 1500), 'Escreva a sua mensagem'),
+        };
+      case 'update': {
+        if (!isValidCpf(body.cpf)) throw new ServiceError(400, 'CPF inválido');
+        if (!isRealDate(body.birthDate)) throw new ServiceError(400, 'Data de nascimento inválida');
+        const text = (key, max) => cleanText(body[key], max);
+        return {
+          cpf: onlyDigits(body.cpf), rg: text('rg', 20), birthDate: body.birthDate,
+          civilStatus: Object.hasOwn(CIVIL_STATUS, body.civilStatus) ? body.civilStatus : null,
+          profession: text('profession', 80), nationality: text('nationality', 60), birthplace: text('birthplace', 80),
+          cep: onlyDigits(body.cep).slice(0, 8), street: required(text('street', 120), 'Informe o endereço'), number: text('number', 10),
+          complement: text('complement', 60), district: text('district', 80), city: required(text('cityName', 80), 'Informe a cidade'),
+          uf: /^[A-Z]{2}$/.test(String(body.uf ?? '').toUpperCase()) ? String(body.uf).toUpperCase() : '',
+          email: text('email', 120), landline: text('landline', 20), contract: text('contract', 30),
+        };
+      }
       default:
         throw new ServiceError(400, 'Pedido inválido');
     }
@@ -228,9 +318,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
       type,
       details: publicDetails,
       referralUrl: type === 'plan' ? `${site.publicUrl}/planos?indicacao=${request.id}` : null,
-      notice: type === 'urgent'
-        ? 'Recebemos seu chamado. Nossa equipe liga para você em poucos minutos.'
-        : 'Pedido recebido. Vamos entrar em contato pelo telefone informado.',
+      notice: NOTICES[type] ?? 'Pedido recebido. Vamos entrar em contato pelo telefone informado.',
     };
   }
 
@@ -322,6 +410,8 @@ export function createService({ data, save, site, allowDataImages = false, clock
     unlockStream,
     memberLookup,
     trackRequest,
+    buried,
+    article,
     setStage,
     ceremonyFile,
     createMessage,

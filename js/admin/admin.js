@@ -2,7 +2,7 @@ import { api, h, input, field, notice, busy, IS_DEMO } from '../ui.js';
 import { SCHEMAS, CATALOG_KINDS, PRICE_UNITS } from '../shared/schema.js';
 import { CEREMONY_LABELS } from '../shared/tribute.js';
 import { formatDate, formatDateTime, formatMoney } from '../shared/format.js';
-import { REQUEST_TYPES, REQUEST_STATUS, MESSAGE_STATUS, URGENT_PLACES, phoneE164, formatPhone, stagesFor, TRACKED_TYPES } from '../shared/labels.js';
+import { REQUEST_TYPES, REQUEST_STATUS, MESSAGE_STATUS, URGENT_PLACES, phoneE164, formatPhone, stagesFor, TRACKED_TYPES, MASS_REASONS, CONTACT_SUBJECTS, CIVIL_STATUS } from '../shared/labels.js';
 import { recordForm } from './form.js';
 
 const SECTIONS = [
@@ -11,6 +11,10 @@ const SECTIONS = [
   ['deceased', 'Falecidos'],
   ['ceremonies', 'Velório e sepultamento'],
   ['members', 'Associados'],
+  ['rooms', 'Salas de velório'],
+  ['masses', 'Missas'],
+  ['articles', 'Artigos e notícias'],
+  ['info', 'Dados da empresa'],
   ['catalog', 'Planos e produtos'],
   ['graves', 'Jazigos'],
   ['sections', 'Quadras'],
@@ -108,6 +112,11 @@ function label(collection, record) {
     }
     case 'ceremonies':
       return `${CEREMONY_LABELS[record.kind]} de ${label('deceased', ctx.find('deceased', record.deceasedId))}`;
+    case 'masses':
+    case 'articles':
+      return record.title;
+    case 'info':
+      return 'Dados da empresa';
     default:
       return record.name;
   }
@@ -127,6 +136,14 @@ function summary(collection, r) {
       return r.polygon?.length ? `${r.polygon.length} pontos no mapa` : 'Sem desenho no mapa';
     case 'cemeteries':
       return r.address ?? '';
+    case 'rooms':
+      return `${r.tier === 'premium' ? 'Premium' : 'Standard'}${r.capacity ? `, até ${r.capacity} pessoas` : ''}`;
+    case 'masses':
+      return `${formatDateTime(r.startsAt)}. ${r.place}`;
+    case 'articles':
+      return `${r.kind === 'news' ? 'Notícia' : 'Artigo'}, ${formatDate(r.date)}${r.published ? '' : '. Não publicado'}`;
+    case 'info':
+      return [r.address, r.officeHours].filter(Boolean).join('. ');
     case 'members':
       return `Contrato ${r.number}. ${label('catalog', ctx.find('catalog', r.planId))}${r.paidUntil ? `. Pago até ${formatDate(r.paidUntil)}` : ''}`;
     default:
@@ -188,6 +205,17 @@ function requestDetails(r) {
         d.deliverBy ? `Até: ${formatDateTime(d.deliverBy)}` : null,
         d.cardText ? `Faixa: ${d.cardText}` : null,
       ];
+    case 'mass':
+      return [`${MASS_REASONS[d.reason] ?? ''}: ${d.deceasedName}`, ctx.find('masses', d.massId) ? `Missa de ${formatDateTime(ctx.find('masses', d.massId).startsAt)}` : 'Próxima missa', d.email ? `E-mail: ${d.email}` : null, d.message || null];
+    case 'reserve':
+      return [`${label('rooms', ctx.find('rooms', d.roomId))}, ${formatDateTime(d.startsAt)}`, `Falecido: ${d.deceasedName}`, `Funerária: ${d.funeralHome}`, d.notes || null];
+    case 'contact':
+      return [CONTACT_SUBJECTS[d.subject], d.funeralHome ? `Funerária: ${d.funeralHome}` : null, d.email ? `E-mail: ${d.email}` : null, d.message];
+    case 'update':
+      return [`CPF ${d.cpf}, RG ${d.rg || 'não informado'}, nascimento ${formatDate(d.birthDate)}`,
+        [d.street, d.number, d.complement, d.district, d.city, d.uf, d.cep].filter(Boolean).join(', '),
+        [CIVIL_STATUS[d.civilStatus], d.profession, d.nationality, d.birthplace].filter(Boolean).join(', ') || null,
+        d.email ? `E-mail: ${d.email}` : null, d.landline ? `Fixo: ${d.landline}` : null, d.contract ? `Contrato: ${d.contract}` : null];
     default:
       return [];
   }
