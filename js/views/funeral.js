@@ -4,12 +4,12 @@ import { buildQuote, isIncluded, MAX_TRANSFER_KM } from '../shared/pricing.js';
 import { PRICE_UNITS } from '../shared/schema.js';
 import { leadForm } from './lead-form.js';
 
-export function renderFuneral({ site }) {
+export function renderFuneral({ site, query }) {
   const packages = site.catalog.filter((i) => i.kind === 'package');
   const addons = site.catalog.filter((i) => i.kind === 'addon');
   if (!packages.length) return h('section', { class: 'container section' }, h('h1', null, 'Orçamento em breve'));
 
-  const state = { packageId: (packages.find((p) => p.featured) ?? packages[0]).id, addons: {}, distanceKm: 0 };
+  const state = { packageId: (packages.find((p) => p.id === query.get('pacote')) ?? packages.find((p) => p.featured) ?? packages[0]).id, addons: {}, distanceKm: 0 };
   const lines = h('ul', { class: 'ruled' });
   const total = h('strong', { 'aria-live': 'polite' });
   const error = h('p', { class: 'small', role: 'alert' });

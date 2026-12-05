@@ -1,8 +1,9 @@
 import { api, h, portrait } from '../ui.js';
-import { formatDate, formatDateTime } from '../shared/format.js';
+import { formatDate } from '../shared/format.js';
 import { CEREMONY_LABELS } from '../shared/tribute.js';
+import { ceremonyStatus } from './home.js';
 
-export async function renderObituaries() {
+export async function renderObituaries({ query }) {
   const list = h('div', { 'aria-live': 'polite' });
   let timer;
 
@@ -13,10 +14,11 @@ export async function renderObituaries() {
 
   const box = h('input', {
     class: 'input', type: 'search', placeholder: 'Nome de quem você procura', 'aria-label': 'Procurar pelo nome',
+    value: query.get('q') ?? '',
     oninput: () => { clearTimeout(timer); timer = setTimeout(() => search(box.value), 250); },
   });
 
-  await search();
+  await search(box.value);
 
   return h('section', { class: 'container section stack-lg' },
     h('div', { class: 'section-head' },
@@ -27,11 +29,17 @@ export async function renderObituaries() {
 }
 
 function card(person) {
-  const next = person.ceremonies.find((c) => Date.parse(c.startsAt) > Date.now() - 6 * 3600e3);
-  return h('a', { class: 'obituary', href: `/homenagem/${person.id}` },
-    portrait(person),
-    h('div', null,
-      h('h3', null, person.name),
-      h('p', { class: 'small' }, [formatDate(person.birthDate), formatDate(person.deathDate)].filter(Boolean).join(' a ')),
-      next ? h('p', null, `${CEREMONY_LABELS[next.kind]}: ${formatDateTime(next.startsAt)}`) : null));
+  const next = person.ceremonies.find((c) => !ceremonyStatus(c).past);
+  const status = next ? ceremonyStatus(next) : null;
+  return h('article', { class: 'obituary-card' },
+    h('a', { class: 'obituary', href: `/homenagem/${person.id}` },
+      portrait(person),
+      h('div', null,
+        status ? h('span', { class: `status status--paper${status.live ? ' status--live' : status.soon ? ' status--soon' : ''}` }, `${CEREMONY_LABELS[next.kind]}: ${status.label}`) : null,
+        h('h3', null, person.name),
+        h('p', { class: 'small' }, [formatDate(person.birthDate), formatDate(person.deathDate)].filter(Boolean).join(' a ')),
+        next ? h('p', { class: 'small' }, next.place) : null)),
+    h('div', { class: 'obituary-card__actions' },
+      h('a', { class: 'chip', href: `/homenagem/${person.id}` }, 'Deixar uma mensagem'),
+      next ? h('a', { class: 'chip', href: `/flores?para=${person.id}` }, 'Enviar flores') : null));
 }

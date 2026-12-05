@@ -23,11 +23,32 @@
         <a href="/serena-funeraria/planos">Planos</a>
         <a href="/serena-funeraria/funeral">Funeral</a>
         <a href="/serena-funeraria/flores">Flores</a>
-        <a href="/serena-funeraria/falecimentos">Falecimentos</a>
+        <a href="/serena-funeraria/falecimentos">Velórios</a>
+        <a href="/serena-funeraria/cemiterio/cem1">Cemitério</a>
       </nav>
-      <a class="bar__urgent" href="/serena-funeraria/agora"><strong><span class="hide-sm">Atendimento </span>24 horas</strong><span class="small" data-phone-label>Fale com a equipe</span></a>
+      <a class="bar__urgent" href="/serena-funeraria/agora"><span data-icon="phone"></span><span><strong>24 horas</strong><span class="small hide-sm" data-phone-label>Fale com a equipe</span></span></a>
+      <button class="bar__menu" type="button" aria-expanded="false" aria-controls="drawer" data-menu><span data-icon="menu"></span><span class="visually-hidden">Abrir o menu</span></button>
     </div>
   </header>
+
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer__head">
+        <span class="eyebrow">Como podemos ajudar</span>
+        <button class="drawer__close" type="button" data-menu-close><span data-icon="close"></span><span class="visually-hidden">Fechar o menu</span></button>
+      </div>
+      <a class="drawer__urgent" href="/serena-funeraria/agora"><span data-icon="phone"></span><span><strong>Alguém faleceu agora</strong><span class="small">Passo a passo e equipe 24 horas</span></span></a>
+      <nav class="drawer__links" aria-label="Todas as páginas">
+        <a href="/serena-funeraria/planos"><span data-icon="shield"></span>Planos funerários</a>
+        <a href="/serena-funeraria/funeral"><span data-icon="receipt"></span>Orçamento de funeral</a>
+        <a href="/serena-funeraria/flores"><span data-icon="flower"></span>Coroas de flores</a>
+        <a href="/serena-funeraria/falecimentos"><span data-icon="candle"></span>Velórios e homenagens</a>
+        <a href="/serena-funeraria/cemiterio/cem1"><span data-icon="map"></span>Mapa do cemitério</a>
+        <a href="/serena-funeraria/transmissao"><span data-icon="video"></span>Transmissão ao vivo</a>
+        <a href="/serena-funeraria/apoio"><span data-icon="heart"></span>Depois da despedida</a>
+      </nav>
+    </div>
+  </div>
 
   <main id="app" tabindex="-1">
     <div class="container loading">Carregando…</div>
@@ -58,10 +79,11 @@
   </footer>
 
   <nav class="tabbar" aria-label="Atalhos">
-    <a href="/serena-funeraria/">Início</a>
-    <a href="/serena-funeraria/planos">Planos</a>
-    <a href="/serena-funeraria/funeral">Funeral</a>
-    <a href="/serena-funeraria/falecimentos">Homenagens</a>
+    <a href="/serena-funeraria/"><span data-icon="home"></span>Início</a>
+    <a href="/serena-funeraria/planos"><span data-icon="shield"></span>Planos</a>
+    <a href="/serena-funeraria/agora" class="tabbar__urgent"><span data-icon="phone"></span>24 horas</a>
+    <a href="/serena-funeraria/flores"><span data-icon="flower"></span>Flores</a>
+    <a href="/serena-funeraria/falecimentos"><span data-icon="candle"></span>Velórios</a>
   </nav>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

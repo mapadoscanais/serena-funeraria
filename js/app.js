@@ -10,6 +10,7 @@ import { renderGrave } from './views/grave.js';
 import { renderSupport } from './views/support.js';
 import { renderCemetery } from './views/cemetery.js';
 import { renderStreaming } from './views/streaming.js';
+import { icon } from './icons.js';
 
 const ROUTES = [
   [/^\/$/, renderHome, null],
@@ -26,9 +27,12 @@ const ROUTES = [
 ];
 
 const main = document.getElementById('app');
+const drawer = document.getElementById('drawer');
+const menuButton = document.querySelector('[data-menu]');
 const site = await api('/api/site');
 
 decorateShell();
+setupDrawer();
 if (IS_DEMO) showDemoBar();
 else if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -39,6 +43,7 @@ document.addEventListener('click', (event) => {
   const target = stripBase(url.pathname);
   if (url.origin !== location.origin || !ROUTES.some(([re]) => re.test(target))) return;
   event.preventDefault();
+  closeDrawer();
   if (url.pathname !== location.pathname || url.search !== location.search) history.pushState(null, '', url.pathname + url.search);
   render();
 });
@@ -51,6 +56,8 @@ async function render() {
   const route = ROUTES.find(([re]) => re.test(path));
   const [re, view, title] = route ?? [];
   markCurrentLinks(path);
+  closeDrawer();
+  document.documentElement.classList.remove('is-locked');
   window.scrollTo(0, 0);
   if (!route) {
     main.replaceChildren(notFound());
@@ -66,6 +73,7 @@ async function render() {
 }
 
 function decorateShell() {
+  for (const slot of document.querySelectorAll('[data-icon]')) slot.replaceWith(icon(slot.dataset.icon));
   const label = document.querySelector('[data-phone-label]');
   if (site.phone) {
     label.textContent = site.phone;
@@ -74,18 +82,47 @@ function decorateShell() {
 }
 
 function markCurrentLinks(path) {
-  for (const link of document.querySelectorAll('.bar__links a, .tabbar a')) {
+  for (const link of document.querySelectorAll('.bar__links a, .tabbar a, .drawer__links a')) {
     const target = stripBase(new URL(link.href).pathname);
-    const current = target === path || (target === '/falecimentos' && path.startsWith('/homenagem/'));
+    const current = target === path
+      || (target === '/falecimentos' && path.startsWith('/homenagem/'))
+      || (target.startsWith('/cemiterio/') && (path.startsWith('/cemiterio/') || path.startsWith('/jazigo/')));
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }
 
+function setupDrawer() {
+  menuButton.addEventListener('click', openDrawer);
+  drawer.addEventListener('click', (event) => {
+    if (event.target === drawer || event.target.closest('[data-menu-close]')) closeDrawer();
+  });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDrawer(); });
+}
+
+function openDrawer() {
+  drawer.hidden = false;
+  menuButton.setAttribute('aria-expanded', 'true');
+  document.documentElement.classList.add('is-locked');
+  for (const node of document.body.children) if (node !== drawer) node.inert = true;
+  requestAnimationFrame(() => drawer.classList.add('is-open'));
+  drawer.querySelector('.drawer__urgent').focus();
+}
+
+function closeDrawer() {
+  if (drawer.hidden) return;
+  drawer.classList.remove('is-open');
+  drawer.hidden = true;
+  menuButton.setAttribute('aria-expanded', 'false');
+  document.documentElement.classList.remove('is-locked');
+  for (const node of document.body.children) node.inert = false;
+  menuButton.focus({ preventScroll: true });
+}
+
 function showDemoBar() {
   const bar = h('div', { class: 'demo-bar' },
     h('div', { class: 'container demo-bar__inner' },
-      h('span', null, 'Site de demonstração: pedidos e mensagens ficam só neste aparelho.'),
+      h('span', null, 'Demonstração: o que você fizer fica só neste aparelho.'),
       h('button', { class: 'link-action', type: 'button', onclick: async () => {
         const { resetDemo } = await import('./demo/api.js');
         resetDemo();

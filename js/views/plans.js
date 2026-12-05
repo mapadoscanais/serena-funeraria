@@ -10,12 +10,16 @@ export function renderPlans({ site, query }) {
     return h('section', { class: 'container section' }, h('h1', null, 'Planos em breve'));
   }
 
-  const state = { plan: plans.find((p) => p.featured) ?? plans[0], holderAge: 45, dependents: 0 };
+  const wanted = plans.find((p) => p.id === query.get('plano'));
+  const plan = wanted ?? plans.find((p) => p.featured) ?? plans[0];
+  const holderAge = Math.min(110, Math.max(18, Number.parseInt(query.get('idade'), 10) || 45));
+  const dependents = Math.min(plan.maxDependents ?? 0, Math.max(0, Number.parseInt(query.get('dependentes'), 10) || 0));
+  const state = { plan, holderAge, dependents };
 
   const priceFigure = h('p', { class: 'big-figure', 'aria-live': 'polite' });
   const priceNote = h('p', { class: 'small' });
   const ageInput = input({ type: 'number', inputmode: 'numeric', min: 18, max: 110, value: state.holderAge });
-  const deps = stepper({ value: 0, min: 0, max: state.plan.maxDependents ?? 0, label: 'dependentes', onChange: (v) => { state.dependents = v; refresh(); } });
+  const deps = stepper({ value: state.dependents, min: 0, max: state.plan.maxDependents ?? 0, label: 'dependentes', onChange: (v) => { state.dependents = v; refresh(); } });
 
   function refresh() {
     try {
