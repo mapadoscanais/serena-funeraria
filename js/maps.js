@@ -61,7 +61,8 @@ export function drawPaths(map, paths) {
   const color = cssColor('--color-paper');
   for (const { name, line } of paths ?? []) {
     const layer = L.polyline(line, { color, weight: 3, opacity: 0.55 }).addTo(map);
-    if (name) layer.bindTooltip(name, { sticky: true, className: 'section-label' });
+    // Leaflet treats a string as HTML, so the name goes in as a text node.
+    if (name) layer.bindTooltip(h('span', null, name), { sticky: true, className: 'section-label' });
   }
 }
 

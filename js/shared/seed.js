@@ -30,7 +30,7 @@ export function seedData(now = Date.now()) {
   const [g1, g2, g3] = SAUDADE_GRAVES;
 
   return {
-    meta: { catalogVersion: 1 },
+    meta: { catalogVersion: 1, seededAt: now },
     cemeteries: [
       {
         id: 'cem1', name: 'Cemitério da Saudade', address: 'Piracicaba, SP', lat: GATE[0], lng: GATE[1], overlay: null,

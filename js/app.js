@@ -83,6 +83,7 @@ document.addEventListener('click', (event) => {
 });
 window.addEventListener('popstate', render);
 
+let firstRender = true;
 render();
 
 async function render() {
@@ -94,16 +95,22 @@ async function render() {
   document.documentElement.classList.remove('is-locked');
   window.scrollTo(0, 0);
   if (!route) {
-    main.replaceChildren(notFound());
+    show(notFound());
     return;
   }
   document.title = title ? `${title} | ${site.brand}` : site.brand;
   try {
-    const content = await view({ site, params: path.match(re).slice(1), query: new URLSearchParams(location.search) });
-    main.replaceChildren(content);
+    show(await view({ site, params: path.match(re).slice(1), query: new URLSearchParams(location.search) }));
   } catch (err) {
-    main.replaceChildren(err.status === 404 ? notFound() : failure(err));
+    show(err.status === 404 ? notFound() : failure(err));
   }
+}
+
+function show(content) {
+  main.replaceChildren(content);
+  // Screen readers and the Tab key start from the new page, not from the link left behind.
+  if (!firstRender) main.focus({ preventScroll: true });
+  firstRender = false;
 }
 
 function decorateShell() {
@@ -178,5 +185,5 @@ function failure(err) {
   return h('section', { class: 'container section stack' },
     h('h2', null, 'Não carregou'),
     h('p', null, err.message),
-    h('a', { class: 'link-action', href: location.pathname }, 'Tentar de novo'));
+    h('button', { class: 'link-action', type: 'button', onclick: () => location.reload() }, 'Tentar de novo'));
 }

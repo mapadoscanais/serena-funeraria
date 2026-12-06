@@ -109,13 +109,16 @@ export function createService({ data, save, site, allowDataImages = false, clock
     return found;
   }
 
+  // The full record also holds what the family pays for upkeep and the sale price.
+  const publicGrave = ({ id, cemeteryId, sectionId, street, number, lat, lng, accuracyM }) => ({ id, cemeteryId, sectionId, street, number, lat, lng, accuracyM });
+
   function tribute(id) {
     const person = publishedDeceased(id);
     if (!person) throw new ServiceError(404, 'Página não encontrada');
     const grave = person.graveId ? find('graves', person.graveId) : null;
     return {
       deceased: person,
-      grave,
+      grave: grave && publicGrave(grave),
       section: grave?.sectionId ? find('sections', grave.sectionId) : null,
       cemetery: grave ? find('cemeteries', grave.cemeteryId) : null,
       ceremonies: ceremoniesOf(id),
@@ -130,7 +133,7 @@ export function createService({ data, save, site, allowDataImages = false, clock
     const grave = find('graves', id);
     if (!grave) throw new ServiceError(404, 'Jazigo não encontrado');
     return {
-      grave,
+      grave: publicGrave(grave),
       cemetery: find('cemeteries', grave.cemeteryId),
       sections: data.sections.filter((s) => s.cemeteryId === grave.cemeteryId),
       deceased: data.deceased.filter((p) => p.published && p.graveId === id).map((p) => ({ id: p.id, name: p.name })),

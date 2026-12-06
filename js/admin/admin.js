@@ -42,7 +42,12 @@ setInterval(async () => {
   if (!state.data || document.hidden) return;
   try {
     state.data = await api('/api/admin/data');
-  } catch {
+  } catch (err) {
+    // Session ended: stop polling and ask for the password again.
+    if (err.status === 401) {
+      state.data = null;
+      renderLogin();
+    }
     return;
   }
   renderNav();

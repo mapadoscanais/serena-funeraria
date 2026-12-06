@@ -13,6 +13,7 @@
 
 body { min-height: 100svh; display: flex; flex-direction: column; font-size: 1.0625rem; line-height: 1.6; }
 main { flex: 1; }
+main:focus { outline: none; }
 h1, h2, h3 { color: var(--color-mocha); }
 h1, h2 { line-height: 1.12; }
 h3 { font-family: var(--font-body); font-weight: 600; font-size: var(--text-lg); letter-spacing: 0; line-height: 1.3; }

@@ -18,7 +18,7 @@ export function leadForm(payload, label, { splittable = false } = {}) {
         form.replaceWith(proposal(result, splittable));
       } catch (err) {
         status.show(err.message, true);
-        if (err.status === 409) status.append(' ', h('a', { href: location.pathname }, 'Recarregar'));
+        if (err.status === 409) status.append(' ', h('button', { class: 'link-action', type: 'button', onclick: () => location.reload() }, 'Recarregar'));
       }
     });
   } }, field('Seu nome', name), field('Telefone com DDD', phone), submit, status);

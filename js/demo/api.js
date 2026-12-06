@@ -8,11 +8,13 @@ const ADMIN_KEY = 'funeraria-demo-admin';
 const DEMO_PASSWORD = 'demo';
 // Browser storage holds about 5 MB, so demo uploads stay small.
 const DEMO_UPLOAD_BYTES = 1.5 * 1024 * 1024;
+// The sample dates count from the first visit, so an old copy shows wakes that already passed.
+const SEED_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved?.meta) return saved;
+    if (Date.now() - saved?.meta?.seededAt < SEED_MAX_AGE_MS) return saved;
   } catch {
     // Corrupt or blocked storage: start again from the sample data.
   }
@@ -20,6 +22,9 @@ function load() {
 }
 
 const data = load();
+
+// Another tab saved or reset the demo: reload so this one does not write over it.
+window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) location.reload(); });
 
 function save() {
   try {

@@ -100,12 +100,12 @@ export function renderCemeteries({ query }) {
     shapes = city.cemeteries.map((c) => ({
       c,
       layer: L.polygon(c.outline, { color: cssColor('--color-gold'), weight: 2, fillColor: cssColor('--color-gold'), fillOpacity: 0.12 })
-        .bindTooltip(label(c), { sticky: true })
+        .bindTooltip(h('span', null, label(c)), { sticky: true })
         .on('click', () => select(c, false))
         .addTo(map),
       // A dot keeps small cemeteries visible when the whole city is on screen.
       dot: L.circleMarker([c.lat, c.lng], { radius: 6, color: cssColor('--color-paper'), weight: 2, fillColor: cssColor('--color-accent'), fillOpacity: 1 })
-        .bindTooltip(label(c))
+        .bindTooltip(h('span', null, label(c)))
         .on('click', () => select(c, false))
         .addTo(map),
     }));

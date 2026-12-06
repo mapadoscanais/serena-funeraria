@@ -253,6 +253,8 @@ function parseField(field, value, exists, options) {
       return n;
     }
     case 'money': {
+      // "4.900" would be read as R$ 4,90.
+      if (/[.,]\d{3}$/.test(String(value).trim())) throw new Error(`${field.label}: escreva sem ponto de milhar, ex.: 4900,00`);
       const cents = Math.round(Number(String(value).replace(',', '.')) * 100);
       if (!Number.isFinite(cents) || cents < 0) throw new Error(`${field.label} inválido`);
       return cents;
